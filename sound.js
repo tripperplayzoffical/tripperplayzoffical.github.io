@@ -60,6 +60,10 @@ export class Sound{
  splat(p){this.one('splat',p,1,2.2,.08)}
  rumble(){this.one('rumble')}
  crash(){if(this.c){this.held=true;this.one('crash',null,1,1,0,99,0);setTimeout(()=>{if(this.held)this.c.suspend()},1100)}}
+ // the blast door: a low motor rumble while it moves, a hiss at the start and a heavy thud at the end
+ blast(p,len){const c=this.c;if(!c||c.state!='running'||len<.3)return;const t=c.currentTime,n=this.pan(p,5);n.connect(this.fx);if(!this.nb){const b=this.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const N=(f,type,v,a,l,r)=>{const s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;s.loop=true;q.type=type;q.frequency.value=f;g.gain.setValueAtTime(0,t+a);g.gain.linearRampToValueAtTime(v,t+a+.03);g.gain.setValueAtTime(v,t+a+Math.max(.04,l-r));g.gain.linearRampToValueAtTime(0,t+a+l);s.connect(q).connect(g).connect(n);s.start(t+a);s.stop(t+a+l+.02);return s},O=(f0,f1,type,v,a,l)=>{const s=c.createOscillator(),g=c.createGain();s.type=type;s.frequency.setValueAtTime(f0,t+a);s.frequency.exponentialRampToValueAtTime(f1,t+a+l);g.gain.setValueAtTime(0,t+a);g.gain.linearRampToValueAtTime(v,t+a+.02);g.gain.linearRampToValueAtTime(0,t+a+l);s.connect(g).connect(n);s.start(t+a);s.stop(t+a+l+.02)};
+  N(2600,'highpass',.12,0,.5,.45);N(170,'lowpass',.9,.05,len,.3);O(46,58,'sawtooth',.16,.05,len);const e=N(320,'lowpass',1.4,len,.35,.32);O(82,34,'sine',.9,len,.5);e.onended=()=>setTimeout(()=>n.disconnect(),400)}
  ding(){this.one('ding',null,1,1,.1,20,0)}
  alarm(on){if(!this.c||!this.sfx)return;if(this.al){this.al.g.src.stop();this.al.g.disconnect();this.al.n.disconnect();this.al=null}if(on){const n=this.pan({x:37.5,y:1,z:27},6);n.connect(this.fx);const g=this.keep('alarm',0,n);g.gain.value=.35*g.k;this.al={g,n}}}
  update(e,look,near,play,dt){const c=this.c;if(!c)return;this.e=e;const L=c.listener,t=c.currentTime;
