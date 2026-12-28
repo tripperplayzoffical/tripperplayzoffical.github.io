@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sublevel Nine OG</title>
+<script>
+// An installed app may open VR by itself, so ask at once: the permission from tapping the icon can run out while the game loads.
+if(navigator.xr&&(matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||window.getDigitalGoodsService!==undefined&&!matchMedia('(display-mode:browser)').matches))window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
+</script>
+<link rel="icon" href="../icon-192.png"><meta name="theme-color" content="#0b1012">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;600&display=swap');
+:root{color-scheme:dark;--ink:#e6ebe4;--dim:#a3ada5;--red:#d4301f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#030504;color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+h1{font:400 clamp(44px,9vw,104px)/.92 "Saira Stencil One",Impact,sans-serif;margin:0 0 12px}
+button{font:600 16px Saira,system-ui,sans-serif;min-height:46px;padding:8px 20px;border:0;border-radius:2px;background:#26302bdd;color:var(--ink);cursor:pointer}
+button:hover{background:#3a4740}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.go{background:var(--red);color:#fff;font-size:19px;padding:10px 34px}button.go:hover{background:#ee4432}
+button[aria-pressed=true]{background:var(--ink);color:#0a0f0c}
+[hidden]{display:none!important}
+#start{position:fixed;inset:0;z-index:3;display:flex;align-items:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(0deg,#030504ee,#03050466 60%,#0000)}#start p{max-width:46ch;margin:0 0 16px}#crash{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:repeating-linear-gradient(0deg,#0a1020,#0a1020 3px,#0d1630 3px,#0d1630 6px)}#crash>div{max-width:520px}
+#timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;font-weight:600;font-size:20px;line-height:1.35;text-shadow:0 1px 4px #000;pointer-events:none}@media(max-width:700px){#timer{top:76px;font-size:17px}}
+#menu{position:fixed;inset:0;overflow:auto;padding:clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,#030504e6,#03050455 55%,#0000)}
+#menu>div{max-width:560px}#menu p{margin:0 0 16px;max-width:52ch}.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14px}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}
+#mt{position:absolute;left:14px;top:12px;width:30px;height:30px}#ripbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;z-index:2}#ripbar button{background:#8e1f14}
+#obj{position:absolute;left:52px;top:16px;white-space:pre-line}#say{position:absolute;left:10%;right:10%;bottom:16%;text-align:center;font-size:20px;transition:opacity .5s}
+#dot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0008}
+#bar{position:fixed;top:16px;right:20px;display:flex;gap:8px}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+#map{position:fixed;inset:0;margin:auto;max-width:92vw;max-height:80vh;border:1px solid #58645c}
+#touch button{position:fixed;width:64px;height:64px;padding:0;border-radius:50%;background:#1c2420aa;font-size:14px}
+#load{position:fixed;inset:0;background:#030504;display:grid;place-content:center;gap:10px;padding:20px}
+#load h1{margin:0}#load i{display:block;height:4px;background:var(--red);width:4%}
+</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js","three/addons/":"../lib/jsm/"}}</script>
+</head><body>
+<div id="hud" hidden><canvas id="mt" width="40" height="40"></canvas><div id="obj"></div><div id="say"></div><i id="dot" hidden></i></div>
+<div id="ripbar" hidden><button>1 Lower arm</button><button>2 Upper arm</button><button>3 Head</button><button>4 In half</button></div>
+<div id="bar" hidden><button id="vr">Enter VR</button><button id="set">Settings</button></div>
+<div id="touch" hidden><button id="tj" style="right:20px;bottom:110px">Jump</button><button id="tf" style="right:96px;bottom:40px">Light</button><button id="tr" style="right:20px;bottom:30px">Run</button><button id="tm" style="right:170px;bottom:30px">Map</button></div>
+<canvas id="map" width="750" height="600" hidden aria-label="Facility map"></canvas>
+<div id="fade"></div>
+<div id="timer" hidden></div>
+<div id="start" hidden><div><h1>Sublevel Nine</h1><p>Explore the lab, dress up your ape and play as the monster.</p><div class="row"><button class="go" id="hop">Hop on VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Flickering lights and loud jumpscares.</p></div></div>
+<div id="crash" hidden><div><h1>Game crashed</h1><p>You were hit by the kick hammer. Your name, color, coins, level and cosmetics are all saved.</p><button class="go" id="rejoin">Rejoin</button></div></div>
+<div id="menu" hidden><div>
+<h1 id="ttl">Paused</h1>
+<p id="blurb"></p>
+<div class="row"><button class="go" id="play">Resume</button><button id="sound" aria-pressed="true">Sound</button></div>
+<div class="row"><button id="bld" aria-pressed="true">Blood</button></div>
+<div class="row" id="co" hidden><button id="friends" aria-pressed="true">Play with friends</button><span class="dim">Set your name, color and code at the lobby computer.</span></div>
+<p id="who" class="dim" aria-live="polite" hidden></p>
+<div class="row" id="diff"><button data-d=".85">Easy</button><button data-d="1" aria-pressed="true">Normal</button><button data-d="1.2">Nightmare</button></div>
+<p><label>Brightness <input id="bri" type="range" min=".5" max="3" step=".1" value="1" style="vertical-align:middle"></label></p>
+<details><summary>Controls and monsters</summary>
+<p><b>VR:</b> no walking stick. Swing your arms and push off floors, walls and tables. Right stick turns, A or B switches the headlamp, trigger and grip bend your fingers. Poke the lobby computer's keys with your index finger.</p>
+<p><b>Together:</b> everyone who opens this page lands in the same open lab. To play privately, enter the same code at the lobby computer.</p>
+<p><b>Mines:</b> take the lobby elevator. Get the free pickaxe and backpack, hit ores, then sell them for Metila and coins, or keep them in a STORAGE slot. Diamonds, emeralds, rubies and jade are in the level 20 mines.</p>
+<p><b>BTM:</b> press Play on the red stand. It needs 2 players. Vote for a map, then a mode. As the monster, grip someone in VR and pull with your other hand. In Shapeshifter, Y in VR or Q on a keyboard changes your shape.</p>
+<p><b>The Orderly</b> hunts by sight. <b>The Foreman</b> always knows where you are. <b>Hush</b> is blind but hears you. <b>Pip</b> fits in vents and runs from your headlamp. <b>Subject 9</b> moves when you look away. <b>Test Pattern</b> teleports. Playing as Test Pattern, press E, or X or Y in VR, to teleport.</p></details>
+<small id="note">Flickering lights and loud jumpscares. Headphones recommended.</small>
+</div></div>
+<div id="load"><h1>Sublevel Nine</h1><span id="lt">Loading the engine…</span><i id="lb"></i></div>
+<script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l)l.textContent='Could not start: '+(e.message||'a file failed to load')+'. Try reloading.'},true)</script>
+<script type="module" src="p2p.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
