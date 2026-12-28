@@ -2,51 +2,62 @@ name: Game
 on:
   push: {branches: [main]}
   workflow_dispatch:
-permissions: {contents: read, pages: write, id-token: write}
+permissions: {contents: write, pages: write, id-token: write}
 concurrency: {group: pages}
 jobs:
-  website:
+  game:
     runs-on: ubuntu-latest
     environment: {name: github-pages}
+    env:
+      QUEST_KEY: "${{ secrets.QUEST_KEY }}"
+      GH_TOKEN: "${{ github.token }}"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - name: Get a signing key
+        run: |
+          set -e
+          mkdir -p ~/key
+          if [ -n "$QUEST_KEY" ]; then
+            K=$(printf %s "$QUEST_KEY" | tr -d '\r\n ')
+            echo "${K%%:*}" > ~/key/pw; printf %s "${K#*:}" | base64 -d > ~/key/key.p12
+          else
+            openssl rand -hex 16 > ~/key/pw
+            keytool -genkeypair -storetype PKCS12 -keystore ~/key/key.p12 -alias s9 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sublevel Nine" -storepass:file ~/key/pw -keypass:file ~/key/pw
+          fi
+          echo "::add-mask::$(cat ~/key/pw)"
+          keytool -list -v -keystore ~/key/key.p12 -storepass:file ~/key/pw | grep SHA256: | head -1 | awk '{print $2}' > ~/key/fp
+          test -s ~/key/fp
       - name: Collect the game
         run: |
-          mkdir -p /tmp/site && rsync -a --exclude .git --exclude .github ./ /tmp/site/
+          set -e
+          H=$(echo "$GITHUB_REPOSITORY_OWNER.github.io" | tr A-Z a-z)
+          mkdir -p /tmp/site && tar --exclude=./.git --exclude=./.github -cf - . | tar -xf - -C /tmp/site
           test -f /tmp/site/index.html || { echo "::error::index.html must be at the top of the repository, not inside another folder"; exit 1; }
           mkdir -p /tmp/site/.well-known && touch /tmp/site/.nojekyll
-          echo '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.sublevelnine.game","sha256_cert_fingerprints":["43:C2:C1:56:FF:3A:D4:FC:7A:07:16:8D:36:93:19:8D:14:AA:CE:4A:6D:B3:8C:B8:E0:DB:50:62:96:F7:C1:F0"]}}]' > /tmp/site/.well-known/assetlinks.json
-      # packed by hand so the .well-known folder is not skipped as hidden
-      - run: tar --dereference --hard-dereference -cf /tmp/artifact.tar -C /tmp/site .
+          # keep the prints of earlier builds, so apps people already installed go on working
+          curl -fsS "https://$H/.well-known/assetlinks.json" -o /tmp/old.json || echo '[]' > /tmp/old.json
+          python3 - <<'P'
+          import json,os,re
+          new=open(os.path.expanduser('~/key/fp')).read().strip()
+          prints=[new,'43:C2:C1:56:FF:3A:D4:FC:7A:07:16:8D:36:93:19:8D:14:AA:CE:4A:6D:B3:8C:B8:E0:DB:50:62:96:F7:C1:F0']+re.findall(r'(?:[0-9A-F]{2}:){31}[0-9A-F]{2}',open('/tmp/old.json').read())
+          prints=list(dict.fromkeys(prints))[:30]
+          json.dump([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.sublevelnine.game","sha256_cert_fingerprints":prints}}],open('/tmp/site/.well-known/assetlinks.json','w'))
+          P
+          tar --dereference --hard-dereference -cf /tmp/artifact.tar -C /tmp/site .
       - uses: actions/upload-artifact@v4
         with: {name: github-pages, path: /tmp/artifact.tar, if-no-files-found: error}
       - uses: actions/deploy-pages@v4
-  apk:
-    needs: website
-    runs-on: ubuntu-latest
-    env: {QUEST_KEY: "${{ secrets.QUEST_KEY }}"}
-    steps:
-      - name: Check settings
-        id: ok
-        run: |
-          H=$(echo "$GITHUB_REPOSITORY_OWNER.github.io" | tr A-Z a-z); R=$(echo "${GITHUB_REPOSITORY#*/}" | tr A-Z a-z)
-          if [ -z "$QUEST_KEY" ]; then echo "::warning::No QUEST_KEY secret yet, so only the website was made."; exit 0; fi
-          [ "$H" = "$R" ] || { echo "::error::For the APK, this repository must be named $H"; exit 1; }
-          echo "host=$H" >> $GITHUB_OUTPUT
-      - uses: actions/setup-java@v4
-        if: steps.ok.outputs.host
-        with: {distribution: temurin, java-version: '17'}
-      - uses: actions/setup-node@v4
-        if: steps.ok.outputs.host
-        with: {node-version: '20'}
       - name: Build the APK
-        if: steps.ok.outputs.host
-        env: {HOST: "${{ steps.ok.outputs.host }}"}
         run: |
           set -e
+          HOST=$(echo "$GITHUB_REPOSITORY_OWNER.github.io" | tr A-Z a-z)
+          [ "$HOST" = "$(echo "${GITHUB_REPOSITORY#*/}" | tr A-Z a-z)" ] || { echo "::error::For the APK, this repository must be named $HOST"; exit 1; }
           mkdir -p ~/app ~/.bubblewrap && cd ~/app
-          PW=$(printf %s "$QUEST_KEY" | tr -d '\r\n ' | cut -d: -f1); echo "::add-mask::$PW"
-          printf %s "$QUEST_KEY" | tr -d '\r\n ' | cut -d: -f2 | base64 -d > key.p12
+          PW=$(cat ~/key/pw); cp ~/key/key.p12 key.p12
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "build-tools;35.0.0" "platforms;android-32" "platforms;android-36" > /dev/null || true
           mkdir -p $ANDROID_HOME/tools
           echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
@@ -60,5 +71,6 @@ jobs:
           bubblewrap build --skipPwaValidation
           mv app-release-signed.apk "$GITHUB_WORKSPACE/SublevelNine.apk"
       - uses: actions/upload-artifact@v4
-        if: steps.ok.outputs.host
         with: {name: SublevelNine-apk, path: SublevelNine.apk, if-no-files-found: error}
+      - name: Make the download link
+        run: gh release create "v$GITHUB_RUN_NUMBER" SublevelNine.apk --title "Sublevel Nine $GITHUB_RUN_NUMBER" --notes "Turn on Developer Mode and install SublevelNine.apk with SideQuest." --latest
