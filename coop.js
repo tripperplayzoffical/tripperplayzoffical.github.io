@@ -1,6 +1,6 @@
 // Co-op: every player shares one object ("presence"). One player hosts the monsters; if they drop out, another takes over.
 import * as T from 'three';
-import {wearing,makeHammer} from './things.js';
+import {wearing,allowed,makeHammer} from './things.js';
 import {rgb} from './computer.js';
 import {makeApe,makeHand,makeForearm,makeCreature} from './creatures.js';
 const num=(v,a=-500,b=500)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
@@ -37,7 +37,7 @@ export class Friend{
  set(peer,d,noise=()=>{}){if(this.peer!==peer){this.peer=peer;this.ck=null}
   const cr=[0,1,2].map(i=>Math.round(num(d.r?.[i],0,9)));if(cr.join()!==this.ck){this.ck=cr.join();const t=rgb(cr);this.g.traverse(o=>{if(o.isSkinnedMesh)o.material.color.copy(t)})}
   const n=String(d.n||'Friend').slice(0,14);if(n!==this.name)this.label(n);const a=(v,i,l,h)=>num(Array.isArray(v)?v[i]:0,l,h);
-  this.te=new T.Vector3(a(d.e,0),a(d.e,1,0,4),a(d.e,2));this.look.set(a(d.l,0,-1,1),a(d.l,1,-1,1),a(d.l,2,-1,1));if(this.look.lengthSq()<.01)this.look.set(0,0,-1);this.look.normalize();this.drop=num(d.o,0,1);this.lamp=!!d.a;this.vr=!!d.v;this.caught=!!d.x;this.md=d.d?1:0;this.infN=num(d.i,-1,1e9);this.infBy=String(d.b||'');this.mk=num(d.m,0,8)|0;this.ham=num(d.H,-1,1);const w=[0,1,2].map(i=>Number.isInteger(d.w?.[i])?d.w[i]:-1);if(w.join()!==this.wk){this.wk=w.join();wearing(this.ape.head,w.slice(0,2));for(const m of this.arms)wearing(m.h.group,[w[2]])}
+  this.te=new T.Vector3(a(d.e,0),a(d.e,1,0,4),a(d.e,2));this.look.set(a(d.l,0,-1,1),a(d.l,1,-1,1),a(d.l,2,-1,1));if(this.look.lengthSq()<.01)this.look.set(0,0,-1);this.look.normalize();this.drop=num(d.o,0,1);this.lamp=!!d.a;this.vr=!!d.v;this.caught=!!d.x;this.md=d.d?1:0;this.infN=num(d.i,-1,1e9);this.infBy=String(d.b||'');this.mk=num(d.m,0,8)|0;this.ham=num(d.H,-1,1);const w=[0,1,2].map(i=>Number.isInteger(d.w?.[i])&&(d.f===undefined||allowed(d.w[i],d.f))?d.w[i]:-1);if(w.join()!==this.wk){this.wk=w.join();wearing(this.ape.head,w.slice(0,2));for(const m of this.arms)wearing(m.h.group,[w[2]])}
   this.fid=String(d.f||'').slice(0,24);this.lv=num(d.L,0,1e9);this.pet=num(d.P,-1,9)|0;this.vt=d.vt;this.vm=d.vm;this.off=!!d.of;this.dead=num(d.dd,-1,1e9);this.lm=num(d.lm,0,63)|0;this.gr=Array.isArray(d.gr)?d.gr:null;this.rp=Array.isArray(d.rp)?d.rp:null;this.hid=!!d.sh;this.rr=Array.isArray(d.rr)?d.rr:null;this.warp=num(d.W,0,1e9);this.pk=num(d.K,-1,9)|0
   this.arms.forEach((m,i)=>{const h=d.h?.[i];m.tp=new T.Vector3(a(h,0),a(h,1,-1,4),a(h,2));m.tq=new T.Quaternion(a(h,3,-1,1),a(h,4,-1,1),a(h,5,-1,1),a(h,6,-1,1));if(m.tq.lengthSq()<.1)m.tq.set(0,0,0,1);m.tq.normalize();m.a=a(h,7,0,1);m.b=a(h,8,0,1)});
   const z=num(d.z?.[0],0,1e9);if(this.nz!==null&&z!==this.nz)noise(this.te.clone(),num(d.z?.[1],0,14));this.nz=z;this.e.copy(this.te)}
