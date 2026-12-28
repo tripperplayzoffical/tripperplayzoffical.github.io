@@ -1,0 +1,64 @@
+name: Game
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages}
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the game
+        run: |
+          mkdir -p /tmp/site && rsync -a --exclude .git --exclude .github ./ /tmp/site/
+          test -f /tmp/site/index.html || { echo "::error::index.html must be at the top of the repository, not inside another folder"; exit 1; }
+          mkdir -p /tmp/site/.well-known && touch /tmp/site/.nojekyll
+          echo '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.sublevelnine.game","sha256_cert_fingerprints":["43:C2:C1:56:FF:3A:D4:FC:7A:07:16:8D:36:93:19:8D:14:AA:CE:4A:6D:B3:8C:B8:E0:DB:50:62:96:F7:C1:F0"]}}]' > /tmp/site/.well-known/assetlinks.json
+      # packed by hand so the .well-known folder is not skipped as hidden
+      - run: tar --dereference --hard-dereference -cf /tmp/artifact.tar -C /tmp/site .
+      - uses: actions/upload-artifact@v4
+        with: {name: github-pages, path: /tmp/artifact.tar, if-no-files-found: error}
+      - uses: actions/deploy-pages@v4
+  apk:
+    needs: website
+    runs-on: ubuntu-latest
+    env: {QUEST_KEY: "${{ secrets.QUEST_KEY }}"}
+    steps:
+      - name: Check settings
+        id: ok
+        run: |
+          H=$(echo "$GITHUB_REPOSITORY_OWNER.github.io" | tr A-Z a-z); R=$(echo "${GITHUB_REPOSITORY#*/}" | tr A-Z a-z)
+          if [ -z "$QUEST_KEY" ]; then echo "::warning::No QUEST_KEY secret yet, so only the website was made."; exit 0; fi
+          [ "$H" = "$R" ] || { echo "::error::For the APK, this repository must be named $H"; exit 1; }
+          echo "host=$H" >> $GITHUB_OUTPUT
+      - uses: actions/setup-java@v4
+        if: steps.ok.outputs.host
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        if: steps.ok.outputs.host
+        with: {node-version: '20'}
+      - name: Build the APK
+        if: steps.ok.outputs.host
+        env: {HOST: "${{ steps.ok.outputs.host }}"}
+        run: |
+          set -e
+          mkdir -p ~/app ~/.bubblewrap && cd ~/app
+          PW=$(printf %s "$QUEST_KEY" | tr -d '\r\n ' | cut -d: -f1); echo "::add-mask::$PW"
+          printf %s "$QUEST_KEY" | tr -d '\r\n ' | cut -d: -f2 | base64 -d > key.p12
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "build-tools;35.0.0" "platforms;android-32" "platforms;android-36" > /dev/null || true
+          mkdir -p $ANDROID_HOME/tools
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+          for i in $(seq 30); do curl -fsS "https://$HOST/.well-known/assetlinks.json" >/dev/null && break; sleep 10; done
+          cat > twa-manifest.json <<J
+          {"packageId":"com.sublevelnine.game","host":"$HOST","name":"Sublevel Nine","launcherName":"Sublevel Nine","display":"standalone","orientation":"landscape","themeColor":"#0B1012","themeColorDark":"#0B1012","navigationColor":"#0B1012","navigationColorDark":"#0B1012","navigationDividerColor":"#0B1012","navigationDividerColorDark":"#0B1012","backgroundColor":"#0B1012","enableNotifications":false,"startUrl":"/","iconUrl":"https://$HOST/icon-512.png","maskableIconUrl":"https://$HOST/icon-512.png","splashScreenFadeOutDuration":300,"signingKey":{"path":"./key.p12","alias":"s9"},"appVersionName":"$GITHUB_RUN_NUMBER","appVersionCode":$GITHUB_RUN_NUMBER,"shortcuts":[],"generatorApp":"bubblewrap-cli","webManifestUrl":"https://$HOST/manifest.webmanifest","fallbackType":"customtabs","features":{},"minSdkVersion":29,"isChromeOSOnly":false,"isMetaQuest":true,"horizonOSAppMode":"immersive","fullScopeUrl":"https://$HOST/","additionalTrustedOrigins":[],"retainedBundles":[],"fingerprints":[]}
+          J
+          npm i -g @meta-quest/bubblewrap-cli@1.24.1
+          export BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW"
+          bubblewrap update --skipVersionUpgrade
+          bubblewrap build --skipPwaValidation
+          mv app-release-signed.apk "$GITHUB_WORKSPACE/SublevelNine.apk"
+      - uses: actions/upload-artifact@v4
+        if: steps.ok.outputs.host
+        with: {name: SublevelNine-apk, path: SublevelNine.apk, if-no-files-found: error}
