@@ -57,7 +57,7 @@ let fresh=false;{let d={};let had=store('s9save');const spare=store('s9save2');i
  // things made for certain players: theirs from the start, nobody else's
  ITEMS.forEach((it,i)=>{if(!it.only)return;const a=allowed(i,self.id),h=self.own.includes(i);if(a&&!h){self.own.push(i);self.gift=it.n}if(!a){self.own=self.own.filter(q=>q!=i);if(self.wear[it.s]==i)self.wear[it.s]=-1}})}
 const save=()=>{const o={};for(const k of['coins','metila','xp','own','wear','pets','pet','mon','off','picks','pick','packs','pack','bag','stash','friends','id'])o[k]=self[k];o.g=sig(JSON.stringify(o));const t=JSON.stringify(o);store('s9save',t);store('s9save2',t)};const pid=i=>{const t=String(i||'').toUpperCase().replace(/[^A-Z0-9]/g,'').padEnd(8,'0');return t.slice(0,4)+'-'+t.slice(4,8)};const fmt=n=>{for(const[v,w]of[[1e21,'sextillion'],[1e18,'quintillion'],[1e15,'quadrillion'],[1e12,'trillion']])if(n>=v)return(Math.round(n/v*100)/100).toLocaleString('en-US')+' '+w;return Math.round(n).toLocaleString('en-US')};
-const plain=t=>t.replace(/S/g,'5').replace(/O/g,'0'),STAFF=["3NMY-USSR"].map(plain),isStaff=i=>STAFF.includes(plain(pid(i)));
+const plain=t=>t.replace(/S/g,'5').replace(/O/g,'0'),STAFF=["3NMY-USSR", "5H04-LTTW"].map(plain),isStaff=i=>STAFF.includes(plain(pid(i)));
 // the owner never runs out: topped up past a sextillion whenever staff powers are on
 const RICH=5e21,topUp=()=>{if(!staff)return;self.metila=Math.max(self.metila,RICH);self.coins=Math.max(self.coins,RICH);save()};
 const need=l=>60+l*6,levelOf=xp=>{let l=0;while(xp>=need(l)){xp-=need(l);l++}return{l,xp,of:need(l)}};const lvl=()=>staff?1e9:levelOf(self.xp).l;
