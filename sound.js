@@ -1,58 +1,67 @@
-// Every sound is synthesised: no audio files.
-import {Music} from './music.js';
+// All sound is recorded ahead of time (audio/*.ogg), so a headset that is busy drawing only has to press play.
+const MAN={"s":{"slap":[[0.05,0.9301,0.8228],[1.0301,0.967,0.8635],[2.0471,0.9419,0.8048],[3.039,0.9744,0.7195]],"step_orderly":[[4.0634,0.9661,1.5876],[5.0796,1.0353,1.5406],[6.1649,0.9899,1.4821]],"step_hush":[[7.2047,0.9978,0.2258],[8.2525,1.0032,0.2414],[9.3057,1.0074,0.2535]],"step_pip":[[10.3631,1.0257,1.4162],[11.4387,1.0533,1.425],[12.542,1.0337,1.3581]],"step_foreman":[[13.6258,1.0251,1.4207],[14.7009,1.0052,1.4358],[15.7561,1.0003,1.4554]],"step_subject":[[16.8064,1.0384,1.439],[17.8947,0.9994,1.502],[18.9441,0.9706,1.5033]],"voice_orderly":[[19.9646,2.3721,0.3568],[22.3867,2.3566,0.351]],"voice_hush":[[24.7934,1.8647,0.3113]],"voice_pip":[[26.708,1.6527,0.4365]],"voice_foreman":[[28.4107,2.7795,0.4898],[31.2402,2.8094,0.4831]],"voice_subject":[[34.0996,2.1073,0.4916],[36.2569,2.139,0.4877]],"zap":[[38.4458,1.2444,1.2333],[39.7402,1.2118,1.3592]],"click3":[[41.002,1.8609,0.3919]],"scream":[[42.9129,2.0524,2.177],[45.0153,2.0486,2.252]],"jumpscare":[[47.1138,1.9626,2.0664]],"far_a":[[49.1264,1.581,2.0077],[50.7575,1.4546,1.9841]],"far_b":[[52.2621,1.9548,0.9417]],"click":[[54.2669,0.6,0.1506]],"pickup":[[54.9169,1.1758,0.1873]],"rip":[[56.1426,1.0385,2.8337],[57.2311,1.0534,2.2895]],"dig":[[58.3345,0.9691,1.0957],[59.3536,1.0081,1.09],[60.4117,0.9645,1.2334]],"sell":[[61.4261,1.2764,0.1448]],"coin":[[62.7526,1.1045,0.1033]],"no":[[63.9071,1.1952,0.1079]],"splat":[[65.1523,0.9613,1.8724],[66.1636,1.0223,1.6153]],"rumble":[[67.2358,1.7953,0.1457]],"crash":[[69.0812,1.2046,0.4098]],"ding":[[70.3358,1.7997,0.3168]],"beat":[[72.1855,1.1093,0.9935]],"alarm":[[73.4448,2.9851,2.0173]],"tense":[[76.6799,8.0,0.0318]]},"m":{"bed":[0.2,22.0,1.977],"lobby":[0.2,21.818167,1.3051],"lab":[0.2,33.103437,0.5028],"mines":[0.2,20.0,0.6418],"chase":[0.2,6.486479,1.1856]}};
+const U=n=>fetch('audio/'+n+'.ogg').then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()});
+const get=n=>U(n).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>U(n)));
+const FILES={};for(const n of['sfx','lobby','bed','lab','chase','mines'])FILES[n]=get(n);for(const n in FILES)FILES[n].catch(()=>{});
+const VOL={lobby:.8,lab:.75,mines:.95,chase:.72};
+class Music{
+ constructor(c,out){Object.assign(this,{c,cur:'',want:'',since:0,on:true,buses:{}});const m=this.m=c.createGain();m.connect(out);
+  // the boombox: part of it comes from its corner, part from everywhere, so turning your head never silences it
+  const p=this.box=c.createPanner();p.panningModel='equalpower';p.refDistance=5;p.rolloffFactor=1.1;this.near=c.createGain();this.all=c.createGain();this.near.gain.value=.6;this.all.gain.value=.45;this.near.connect(p).connect(m);this.all.connect(m);this.boxed=true;
+  for(const k in VOL){const g=c.createGain();g.gain.value=0;if(k=='lobby'){g.connect(this.near);g.connect(this.all)}else g.connect(m);this.buses[k]={g,buf:null,src:null,off:0}}}
+ set(on){this.on=on;this.m.gain.setTargetAtTime(on?1:0,this.c.currentTime,.2)}
+ at(p){if(!!p!=this.boxed){this.boxed=!!p;const t=this.c.currentTime;this.near.gain.setTargetAtTime(p?.6:0,t,.3);this.all.gain.setTargetAtTime(p?.45:.9,t,.3)}const b=this.box;if(p&&(b.x!==p.x||b.z!==p.z)){b.x=p.x;b.z=p.z;b.positionX.value=p.x;b.positionY.value=p.y;b.positionZ.value=p.z}}
+ ready(k,buf){this.buses[k].buf=buf;if(this.cur==k)this.run(k)}
+ run(k){const b=this.buses[k],M=MAN.m[k];if(b.src||!b.buf)return;const s=b.src=this.c.createBufferSource(),g=this.c.createGain();s.buffer=b.buf;s.loop=true;s.loopStart=M[0];s.loopEnd=M[0]+M[1];g.gain.value=M[2];s.connect(g).connect(b.g);s.start(0,M[0])}
+ // a new track has to be wanted for a moment first, so standing on a border can't cut the music in and out
+ tick(want){const t=this.c.currentTime;for(const k in this.buses){const b=this.buses[k];if(b.src&&k!=this.cur&&t>b.off){b.src.stop();b.src.disconnect();b.src=null}}
+  if(want==this.cur){this.want=want;return}if(want!=this.want){this.want=want;this.since=t}if(t-this.since<(!this.cur||want=='none'?0:want=='chase'?.2:this.cur=='chase'?3:1.2))return;
+  const fast=want=='chase'||this.cur=='chase'||want=='none';this.cur=want;for(const k in this.buses){const b=this.buses[k];b.g.gain.setTargetAtTime(k==want?VOL[k]:0,t,fast?.35:1.1);if(k!=want)b.off=t+8}if(this.buses[want])this.run(want)}
+}
 export class Sound{
  constructor(){this.on=true;this.musicOn=true}
- start(){if(this.c){this.held=false;this.c.resume();return}let c;const A=window.AudioContext||window.webkitAudioContext;// a slightly longer buffer: a headset that is busy drawing must not run out of sound
-  try{c=this.c=new A({latencyHint:.06})}catch(e){try{c=this.c=new A()}catch(e){return}}
-  const m=this.m=c.createGain(),lim=c.createDynamicsCompressor();m.gain.value=this.on?.8:0;lim.threshold.value=-15;lim.knee.value=12;lim.ratio.value=9;lim.attack.value=.002;lim.release.value=.18;const trim=c.createGain(),cl=c.createWaveShaper(),cc=new Float32Array(1025);trim.gain.value=.8;for(let i=0;i<1025;i++){const x=(i/512-1),a=Math.abs(x);cc[i]=Math.sign(x)*(a<.7?a:.7+.27*Math.tanh((a-.7)/.27))}cl.curve=cc;m.connect(lim).connect(trim).connect(cl).connect(c.destination);this.nv=0;this.last={};
-  const n=Math.round(c.sampleRate*1.3),ir=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.4)}
-  const rv=this.rv=c.createConvolver();rv.buffer=ir;const wet=c.createGain();wet.gain.value=.7;rv.connect(wet).connect(m);
-  const nb=this.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const cv=this.cv=new Float32Array(257);for(let i=0;i<257;i++)cv[i]=Math.tanh((i/128-1)*4);
-  // room tone: beating sub drones, air handling, mains hum
-  const bed=c.createGain();bed.gain.value=.16;bed.connect(m);for(const f of[36,36.7,54.3,71.8]){const o=c.createOscillator(),g=c.createGain();o.type=f>50?'sine':'triangle';o.frequency.value=f;g.gain.value=.35;o.connect(g).connect(bed);o.start();const l=c.createOscillator(),lg=c.createGain();l.frequency.value=.03+f*.0007;lg.gain.value=.25;l.connect(lg).connect(g.gain);l.start()}
-  const air=this.noise(),af=c.createBiquadFilter(),ag=c.createGain();af.type='bandpass';af.frequency.value=190;af.Q.value=.6;ag.gain.value=.22;air.connect(af).connect(ag).connect(bed);air.start();const h=c.createOscillator(),hg=c.createGain();h.type='sawtooth';h.frequency.value=120;hg.gain.value=.012;h.connect(hg).connect(bed);h.start();
-  this.mus=new Music(c,m,rv,nb);this.mus.set(this.musicOn);
-  // tension strings rise as something gets close
-  const tg=this.tg=c.createGain();tg.gain.value=0;const tf=c.createBiquadFilter();tf.type='lowpass';tf.frequency.value=1500;tf.connect(rv);this.tf=tf;this.tv=0;this.tOn=false;for(const f of[311,329.6,349.2,466,493.9]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;const v=c.createOscillator(),vg=c.createGain();v.frequency.value=4+f%3;vg.gain.value=5;v.connect(vg).connect(o.frequency);v.start();const g=c.createGain();g.gain.value=.035;o.connect(g).connect(tg);o.start()}this.beat=0}
+ start(){if(this.c){this.held=this.away=false;this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;let c;try{c=this.c=new A({latencyHint:.08})}catch(e){try{c=this.c=new A()}catch(e){return}}
+  // music and room tone go around the limiter, so a loud slap or scream never pushes them down
+  const m=this.m=c.createGain(),cl=c.createWaveShaper(),cc=new Float32Array(2049);m.gain.value=this.on?.8:0;for(let i=0;i<2049;i++){const x=(i/1024-1)*1,a=Math.abs(x);cc[i]=Math.sign(x)*(a<.6?a:.6+.38*Math.tanh((a-.6)/.38))}cl.curve=cc;m.connect(cl).connect(c.destination);
+  const fx=this.fx=c.createGain(),lim=c.createDynamicsCompressor(),mk=c.createGain();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;mk.gain.value=.7;fx.connect(lim).connect(mk).connect(m);
+  const bg=c.createGain();bg.gain.value=1;bg.connect(m);this.nv=0;this.last={};this.steady={};this.mus=new Music(c,bg);this.mus.set(this.musicOn);
+  const load=n=>FILES[n].then(a=>c.decodeAudioData(a.slice(0)));
+  load('sfx').then(b=>{this.sfx=b;this.tg=this.keep('tense',0,fx)}).catch(e=>console.warn('sound',e));
+  load('bed').then(b=>{const s=c.createBufferSource(),g=c.createGain(),M=MAN.m.bed;s.buffer=b;s.loop=true;s.loopStart=M[0];s.loopEnd=M[0]+M[1];g.gain.value=.16*M[2];s.connect(g).connect(bg);s.start(0,M[0])}).catch(()=>{});
+  for(const k in VOL)load(k).then(b=>this.mus.ready(k,b)).catch(()=>{});this.beat=0;this.tv=0;this.wd=0}
  mute(m){this.on=!m;if(this.m)this.m.gain.value=m?0:.8}
  music(on){this.musicOn=on;this.mus?.set(on)}
- // headset off or the system menu over the game: stop cleanly instead of droning on
- hold(h){if(!this.c||this.held)return;h?this.c.suspend():this.c.resume()}
- noise(){const s=this.c.createBufferSource();s.buffer=this.nb;s.loop=true;return s}
- // one sound: counted so there are never too many, and taken apart when it ends. Only voices get the costly full 3D model.
- out(p,vol,ref=2.2,hq=false){const c=this.c,g=c.createGain();g.gain.value=vol;g.k=0;this.nv++;const ends=[g];if(p){const n=c.createPanner();hq=hq&&(this.nh||0)<3;if(hq){this.nh=(this.nh||0)+1;g.hq=1}n.panningModel=hq?'HRTF':'equalpower';n.refDistance=ref;n.rolloffFactor=1.4;n.positionX.value=p.x;n.positionY.value=p.y+1;n.positionZ.value=p.z;g.connect(n);n.connect(this.m);n.connect(this.rv);ends.push(n)}else{g.connect(this.m);g.connect(this.rv)}g.ends=ends;return g}
- // call for each source feeding o: when the last one stops, everything is unplugged
- use(src,o){o.k++;src.onended=()=>{src.disconnect();if(--o.k==0&&o.ends){const e=o.ends;o.ends=null;this.nv--;if(o.hq)this.nh--;setTimeout(()=>e.forEach(n=>n.disconnect()),60)}}}
- // false when the same sound just played, or too much is playing already
- ok(k,gap,max=18){const t=this.c.currentTime;if(this.nv>=max||t-(this.last[k]??-9)<gap)return false;this.last[k]=t;return true}
- burst(o,f,q,len,vol,type='bandpass',at=0){const c=this.c,t=c.currentTime+at,s=this.noise(),b=c.createBiquadFilter(),g=c.createGain();b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.0015);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(b).connect(g).connect(o);this.use(s,o);s.start(t,Math.random());s.stop(t+len)}
- tone(o,type,f0,f1,len,vol,at=0){const c=this.c,t=c.currentTime+at,s=c.createOscillator(),g=c.createGain();s.type=type;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(g).connect(o);this.use(s,o);s.start(t);s.stop(t+len)}
- slap(v){if(!this.c||!this.ok('slap',.05))return;const o=this.out(null,v);this.burst(o,900+Math.random()*500,.8,.09,.5);this.tone(o,'sine',130,55,.1,.6)}
- slapAt(p,v){if(!this.c||!this.ok('slapAt',.05,12))return;const o=this.out(p,v*1.6);this.burst(o,900+Math.random()*500,.8,.09,.6);this.tone(o,'sine',130,55,.1,.6)}
- step(p,k,sp){if(!this.c||!this.ok('step',.06,14))return;const o=this.out(p,Math.min(1.3,.35+sp*.16));if(k=='hush'){for(let i=0;i<3;i++)this.burst(o,2600+Math.random()*1500,3,.03,.6,'bandpass',i*.028)}else{this.tone(o,'sine',k=='foreman'?52:k=='subject'?75:k=='pip'?190:95,38,.2,1.3);this.burst(o,k=='subject'?300:650,.7,.13,.6)}}
- throat(p,f,len,vol,a,b,rasp=28){const c=this.c,t=c.currentTime,o=this.out(p,vol,3,true),s=c.createOscillator(),w=c.createWaveShaper(),g=c.createGain(),am=c.createGain(),r=c.createOscillator(),rg=c.createGain();s.type='sawtooth';w.curve=this.cv;s.frequency.setValueAtTime(f,t);s.frequency.linearRampToValueAtTime(f*a,t+len*.3);s.frequency.linearRampToValueAtTime(f*b,t+len);r.type='square';r.frequency.value=rasp;rg.gain.value=.45;am.gain.value=.55;r.connect(rg).connect(am.gain);
-  const n=this.noise(),ng=c.createGain();ng.gain.value=.5;n.connect(ng).connect(w);s.connect(w).connect(am);for(const[ff,q,v]of[[620,5,1],[1150,7,.7],[2600,6,.45]]){const x=c.createBiquadFilter(),y=c.createGain();x.type='bandpass';x.frequency.setValueAtTime(ff*.8,t);x.frequency.linearRampToValueAtTime(ff*1.2,t+len*.4);x.Q.value=q;y.gain.value=v;am.connect(x).connect(y).connect(g)}
-  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(1,t+len*.12);g.gain.setValueAtTime(1,t+len*.6);g.gain.exponentialRampToValueAtTime(.001,t+len);g.connect(o);for(const z of[s,r,n]){this.use(z,o);z.start(t);z.stop(t+len+.05)}}
- voice(p,k){if(!this.c)return;if(k=='orderly')this.throat(p,62,2.2,.7,.85,.7,17);else if(k=='hush')this.click3(p);else if(k=='pip'){const o=this.out(p,.8);for(let i=0;i<6;i++)this.tone(o,'triangle',950-i*70,1250-i*90,.09,.5,i*.13)}else if(k=='test')this.zap(p);else this.throat(p,k=='foreman'?36:44,k=='foreman'?2.8:1.8,1,1.1,.8,k=='foreman'?9:13)}
- zap(p){if(!this.c)return;const o=this.out(p,1);this.burst(o,4200,.3,.45,.8,'highpass');this.tone(o,'square',1000,1000,.3,.12,.1);this.burst(o,2400,1,.25,.6,'bandpass',.4)}
- click3(p){if(!this.c||!this.ok('click3',.3))return;const o=this.out(p,1.1);for(let i=0,t=0;i<11;i++){this.burst(o,1700+i*90,9,.035,1.6,'bandpass',t);t+=.13-i*.008}}
- scream(p){if(this.c){this.throat(p,310,1.7,1.7,1.9,.7,43);this.throat(p,205,1.7,1.4,1.7,.6,31)}}
- jumpscare(){if(!this.c)return;this.throat(null,420,1.5,1.1,2.1,1.2,57);this.throat(null,277,1.5,1.1,2.4,.9,39);const o=this.out(null,.9);this.burst(o,3000,.4,1.1,.8,'highpass');this.tone(o,'sawtooth',60,28,1.3,.9)}
- far(){if(!this.c)return;const a=Math.random()*7,p={x:(this.e?.x||0)+Math.cos(a)*14,y:0,z:(this.e?.z||0)+Math.sin(a)*14},o=this.out(p,2.4,4);if(Math.random()<.6){const f=140+Math.random()*200;[1,2.76,5.4].forEach((k,i)=>this.tone(o,'sine',f*k,f*k*.98,1.6-i*.4,.35/(i+1)));this.burst(o,900,.6,.1,.8)}else this.tone(o,'triangle',240,150,1.9,.35)}
- click(){if(this.c)this.burst(this.out(null,.4),3200,2,.025,1)}
- pickup(){if(!this.c)return;const o=this.out(null,.22);[392,523,784].forEach((f,i)=>this.tone(o,'triangle',f,f,.5,.6,i*.09));this.burst(o,5000,2,.2,.4)}
- rip(p){if(this.c&&this.ok('rip',.12)){const o=this.out(p,1.6);for(let i=0;i<9;i++)this.burst(o,700+Math.random()*2200,1.4,.05,.9,'bandpass',i*.022);this.burst(o,380,.5,.35,1.1);this.tone(o,'sine',95,36,.28,1.1)}}
- dig(p){if(this.c&&this.ok('dig',.05)){const o=this.out(p,1);this.tone(o,'triangle',1500+Math.random()*500,900,.09,.4);this.burst(o,2600,1.5,.07,.7);this.tone(o,'sine',170,70,.08,.7)}}
- sell(){if(this.c){const o=this.out(null,.2);[660,880,1100,1320,1760].forEach((f,i)=>this.tone(o,'triangle',f,f,.18,.6,i*.06))}}
- coin(){if(this.c){const o=this.out(null,.16);this.tone(o,'triangle',1180,1180,.12,.6);this.tone(o,'triangle',1570,1570,.25,.6,.07)}}
- no(){if(this.c){const o=this.out(null,.2);this.tone(o,'square',170,150,.12,.5);this.tone(o,'square',130,115,.18,.5,.13)}}
- splat(p){if(this.c&&this.ok('splat',.08)){const o=this.out(p,1.2);this.burst(o,500,.6,.25,1);this.burst(o,1800,1,.12,.6);this.tone(o,'sine',110,40,.2,1)}}
- rumble(){if(this.c){const o=this.out(null,.5);this.burst(o,130,.5,2,1,'lowpass');this.tone(o,'sawtooth',48,60,1.7,.25)}}
- crash(){if(this.c){this.held=true;const o=this.out(null,.35);this.tone(o,'square',220,220,.9,.4);this.burst(o,3000,.2,.8,.7);setTimeout(()=>this.c.suspend(),1100)}}
- ding(){if(this.c){const o=this.out(null,.3);this.tone(o,'sine',880,880,1.4,.8);this.tone(o,'sine',659,659,1.6,.8,.35)}}
- alarm(on){if(!this.c)return;if(this.al){this.al.forEach(x=>x.stop());this.alg.ends.forEach(n=>n.disconnect());this.nv--;this.al=null}if(on){const c=this.c,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=this.out({x:37.5,y:1,z:27},.35,6),f=c.createBiquadFilter();o.type='square';o.frequency.value=430;l.frequency.value=.67;lg.gain.value=130;l.connect(lg).connect(o.frequency);f.type='lowpass';f.frequency.value=1100;o.connect(f).connect(g);o.start();l.start();this.al=[o,l];this.alg=g}}
- update(e,look,near,play,dt){if(!this.c)return;this.e=e;const L=this.c.listener,t=this.c.currentTime;if(L.positionX){L.positionX.value=e.x;L.positionY.value=e.y;L.positionZ.value=e.z;L.forwardX.value=look.x;L.forwardY.value=look.y;L.forwardZ.value=look.z}else{L.setPosition(e.x,e.y,e.z);L.setOrientation(look.x,look.y,look.z,0,1,0)}
-  const f=play?Math.max(0,1-near/13):0;const v=f*f*1.1;if(v>0&&!this.tOn){this.tOn=true;this.tg.connect(this.tf)}if(Math.abs(v-this.tv)>.03||(v==0&&this.tv)){this.tv=v;this.tg.gain.cancelScheduledValues(t);this.tg.gain.setTargetAtTime(v,t,.4);this.tz=t+4}if(v==0&&this.tOn&&t>this.tz){this.tOn=false;this.tg.disconnect()}
-  if(f>.15&&(this.beat-=dt)<0){this.beat=1.05-f*.6;const o=this.out(null,f*.9);this.tone(o,'sine',62,38,.13,1);this.tone(o,'sine',55,34,.13,.7,.17)}}
+ hold(h){if(!this.c||this.held)return;this.away=h;h?this.c.suspend():this.c.resume()}
+ // a steady looping sound
+ keep(k,vol,to){const c=this.c,M=MAN.s[k][0],s=c.createBufferSource(),g=c.createGain();s.buffer=this.sfx;s.loop=true;s.loopStart=M[0];s.loopEnd=M[0]+M[1];g.gain.value=vol;g.k=M[2];s.connect(g).connect(to);s.start(0,M[0]);g.src=s;return g}
+ pan(p,ref){const n=this.c.createPanner();n.panningModel='equalpower';n.refDistance=ref;n.rolloffFactor=1.4;n.positionX.value=p.x;n.positionY.value=p.y+1;n.positionZ.value=p.z;return n}
+ // one recorded sound, once. gap: the same sound can't repeat faster than this
+ one(k,p,vol=1,ref=2.2,gap=.04,max=20,vary=.05){const c=this.c;if(!c||!this.sfx||c.state!='running')return;const t=c.currentTime;if(this.nv>=max||t-(this.last[k]??-9)<gap)return;this.last[k]=t;const V=MAN.s[k],M=V[Math.random()*V.length|0],s=c.createBufferSource(),g=c.createGain();s.buffer=this.sfx;s.playbackRate.value=1+(Math.random()*2-1)*vary;g.gain.value=vol*M[2];s.connect(g);const n=p?this.pan(p,ref):null;if(n)g.connect(n).connect(this.fx);else g.connect(this.fx);this.nv++;s.onended=()=>{this.nv--;s.disconnect();g.disconnect();n?.disconnect()};s.start(0,M[0],M[1]);return s}
+ slap(v){this.one('slap',null,v,1,.05,18,.1)}
+ slapAt(p,v){if(this.c){this.one('slap',p,v*1.7,2.2,.05,12,.1)}}
+ step(p,k,sp){this.one('step_'+(MAN.s['step_'+k]?k:'orderly'),p,Math.min(1.3,.35+sp*.16),2.2,.06,14,.07)}
+ voice(p,k){if(k=='test')this.zap(p);else this.one('voice_'+(MAN.s['voice_'+k]?k:'subject'),p,1,3,.25)}
+ zap(p){this.one('zap',p)}
+ click3(p){this.one('click3',p,1,2.2,.3)}
+ scream(p){this.one('scream',p,1,3,.3,40)}
+ jumpscare(){this.one('jumpscare',null,1,1,.5,99,.02)}
+ far(){const a=Math.random()*7;this.one(Math.random()<.6?'far_a':'far_b',{x:(this.e?.x||0)+Math.cos(a)*14,y:0,z:(this.e?.z||0)+Math.sin(a)*14},1,4,1,20,.2)}
+ click(){this.one('click')}
+ pickup(){this.one('pickup',null,1,1,.04,20,0)}
+ rip(p){this.one('rip',p,1,2.2,.12)}
+ dig(p){this.one('dig',p,1,2.2,.05,20,.12)}
+ sell(){this.one('sell',null,1,1,.04,20,0)}
+ coin(){this.one('coin',null,1,1,.04,20,0)}
+ no(){this.one('no',null,1,1,.1,20,0)}
+ splat(p){this.one('splat',p,1,2.2,.08)}
+ rumble(){this.one('rumble')}
+ crash(){if(this.c){this.held=true;this.one('crash',null,1,1,0,99,0);setTimeout(()=>{if(this.held)this.c.suspend()},1100)}}
+ ding(){this.one('ding',null,1,1,.1,20,0)}
+ alarm(on){if(!this.c||!this.sfx)return;if(this.al){this.al.g.src.stop();this.al.g.disconnect();this.al.n.disconnect();this.al=null}if(on){const n=this.pan({x:37.5,y:1,z:27},6);n.connect(this.fx);const g=this.keep('alarm',0,n);g.gain.value=.35*g.k;this.al={g,n}}}
+ update(e,look,near,play,dt){const c=this.c;if(!c)return;this.e=e;const L=c.listener,t=c.currentTime;
+  // if the headset paused the sound by itself, switch it back on
+  if((this.wd-=dt)<0){this.wd=1;if(!this.held&&c.state!='running'){this.away=false;c.resume().catch(()=>{})}}
+  if(L.positionX){L.positionX.value=e.x;L.positionY.value=e.y;L.positionZ.value=e.z;L.forwardX.value=look.x;L.forwardY.value=look.y;L.forwardZ.value=look.z}else{L.setPosition(e.x,e.y,e.z);L.setOrientation(look.x,look.y,look.z,0,1,0)}
+  const f=play?Math.max(0,1-near/13):0,v=f*f*1.1;if(this.tg&&(Math.abs(v-this.tv)>.03||(v==0&&this.tv))){this.tv=v;this.tg.gain.setTargetAtTime(v*this.tg.k,t,.4)}
+  if(f>.15&&(this.beat-=dt)<0){this.beat=1.05-f*.6;this.one('beat',null,f*.9,1,.2,30,0)}}
 }
