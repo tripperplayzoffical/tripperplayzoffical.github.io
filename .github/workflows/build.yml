@@ -16,7 +16,7 @@ jobs:
       - name: Is a new APK needed
         run: |
           # game updates reach installed apps by themselves; run this by hand (Run workflow) for a new APK
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! gh release view --json assets -q '.assets[].name' | grep -q SublevelNine.apk; then echo "APK=yes" >> "$GITHUB_ENV"; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! gh release view --json assets -q '.assets[].name' | grep -q DEADSTOCK.apk; then echo "APK=yes" >> "$GITHUB_ENV"; fi
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
             echo "${K%%:*}" > ~/key/pw; printf %s "${K#*:}" | base64 -d > ~/key/key.p12
           else
             openssl rand -hex 16 > ~/key/pw
-            keytool -genkeypair -storetype PKCS12 -keystore ~/key/key.p12 -alias s9 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sublevel Nine" -storepass:file ~/key/pw -keypass:file ~/key/pw
+            keytool -genkeypair -storetype PKCS12 -keystore ~/key/key.p12 -alias s9 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Deadstock" -storepass:file ~/key/pw -keypass:file ~/key/pw
           fi
           echo "::add-mask::$(cat ~/key/pw)"
           keytool -list -v -keystore ~/key/key.p12 -storepass:file ~/key/pw | grep SHA256: | head -1 | awk '{print $2}' > ~/key/fp
@@ -50,13 +50,13 @@ jobs:
           f=os.path.expanduser('~/key/fp');new=[open(f).read().strip()] if os.path.exists(f) else []
           prints=new+['21:9A:9E:96:90:37:73:9B:DE:49:C8:AB:2C:5E:6C:49:B6:DF:ED:62:AB:B1:8C:1E:2F:D6:3C:C1:73:3C:66:C3','43:C2:C1:56:FF:3A:D4:FC:7A:07:16:8D:36:93:19:8D:14:AA:CE:4A:6D:B3:8C:B8:E0:DB:50:62:96:F7:C1:F0']+re.findall(r'(?:[0-9A-F]{2}:){31}[0-9A-F]{2}',open('/tmp/old.json').read())
           prints=list(dict.fromkeys(prints))[:30]
-          json.dump([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.sublevelnine.game","sha256_cert_fingerprints":prints}}],open('/tmp/site/.well-known/assetlinks.json','w'))
+          json.dump([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":p,"sha256_cert_fingerprints":prints}} for p in("com.deadstock.game","com.deadstock.og","com.deadstock.beta","com.sublevelnine.game")],open('/tmp/site/.well-known/assetlinks.json','w'))
           P
           tar --dereference --hard-dereference -cf /tmp/artifact.tar -C /tmp/site .
       - uses: actions/upload-artifact@v4
         with: {name: github-pages, path: /tmp/artifact.tar, if-no-files-found: error}
       - uses: actions/deploy-pages@v4
-      - name: Build the APK
+      - name: Build the three APKs
         if: env.APK == 'yes'
         run: |
           set -e
@@ -68,17 +68,25 @@ jobs:
           mkdir -p $ANDROID_HOME/tools
           echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
           for i in $(seq 30); do curl -fsS "https://$HOST/.well-known/assetlinks.json" >/dev/null && break; sleep 10; done
-          cat > twa-manifest.json <<J
-          {"packageId":"com.sublevelnine.game","host":"$HOST","name":"Sublevel Nine","launcherName":"Sublevel Nine","display":"standalone","orientation":"landscape","themeColor":"#0B1012","themeColorDark":"#0B1012","navigationColor":"#0B1012","navigationColorDark":"#0B1012","navigationDividerColor":"#0B1012","navigationDividerColorDark":"#0B1012","backgroundColor":"#0B1012","enableNotifications":false,"startUrl":"/","iconUrl":"https://$HOST/icon-512.png","maskableIconUrl":"https://$HOST/icon-512.png","splashScreenFadeOutDuration":300,"signingKey":{"path":"./key.p12","alias":"s9"},"appVersionName":"$GITHUB_RUN_NUMBER","appVersionCode":$GITHUB_RUN_NUMBER,"shortcuts":[],"generatorApp":"bubblewrap-cli","webManifestUrl":"https://$HOST/manifest.webmanifest","fallbackType":"customtabs","features":{},"minSdkVersion":29,"isChromeOSOnly":false,"isMetaQuest":true,"horizonOSAppMode":"immersive","fullScopeUrl":"https://$HOST/","additionalTrustedOrigins":[],"retainedBundles":[],"fingerprints":[]}
-          J
           npm i -g @meta-quest/bubblewrap-cli@1.24.1
           export BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW"
-          bubblewrap update --skipVersionUpgrade
-          bubblewrap build --skipPwaValidation
-          mv app-release-signed.apk "$GITHUB_WORKSPACE/SublevelNine.apk"
+          # package | file | name under the icon | page it opens
+          while IFS='|' read -r PKG FILE NAME DIR; do
+          mkdir -p ~/app/$PKG && cd ~/app/$PKG && cp ../key.p12 key.p12
+          cat > twa-manifest.json <<J
+          {"packageId":"$PKG","host":"$HOST","name":"$NAME","launcherName":"$NAME","display":"standalone","orientation":"landscape","themeColor":"#0B1012","themeColorDark":"#0B1012","navigationColor":"#0B1012","navigationColorDark":"#0B1012","navigationDividerColor":"#0B1012","navigationDividerColorDark":"#0B1012","backgroundColor":"#0B1012","enableNotifications":false,"startUrl":"$DIR","iconUrl":"https://$HOST${DIR}icon-512.png","maskableIconUrl":"https://$HOST${DIR}icon-512.png","splashScreenFadeOutDuration":300,"signingKey":{"path":"./key.p12","alias":"s9"},"appVersionName":"$GITHUB_RUN_NUMBER","appVersionCode":$GITHUB_RUN_NUMBER,"shortcuts":[],"generatorApp":"bubblewrap-cli","webManifestUrl":"https://$HOST${DIR}manifest.webmanifest","fallbackType":"customtabs","features":{},"minSdkVersion":29,"isChromeOSOnly":false,"isMetaQuest":true,"horizonOSAppMode":"immersive","fullScopeUrl":"https://$HOST/","additionalTrustedOrigins":[],"retainedBundles":[],"fingerprints":[]}
+          J
+          bubblewrap update --skipVersionUpgrade < /dev/null
+          bubblewrap build --skipPwaValidation < /dev/null
+          mv app-release-signed.apk "$GITHUB_WORKSPACE/$FILE"
+          done <<'L'
+          com.deadstock.game|DEADSTOCK.apk|Deadstock|/
+          com.deadstock.og|DEADSTOCK-OG.apk|Deadstock OG|/og/
+          com.deadstock.beta|DEADSTOCK-Beta-Build.apk|Deadstock Beta Build|/beta/
+          L
       - uses: actions/upload-artifact@v4
         if: env.APK == 'yes'
-        with: {name: SublevelNine-apk, path: SublevelNine.apk, if-no-files-found: error}
+        with: {name: Deadstock-apks, path: 'DEADSTOCK*.apk', if-no-files-found: error}
       - name: Make the download link
         if: env.APK == 'yes'
-        run: gh release create "v$GITHUB_RUN_NUMBER" SublevelNine.apk --title "Sublevel Nine $GITHUB_RUN_NUMBER" --notes "Turn on Developer Mode and install SublevelNine.apk with SideQuest." --latest
+        run: gh release create "v$GITHUB_RUN_NUMBER" DEADSTOCK.apk DEADSTOCK-OG.apk DEADSTOCK-Beta-Build.apk --title "Deadstock $GITHUB_RUN_NUMBER" --notes "Three separate apps. DEADSTOCK is the main game, DEADSTOCK-OG is the update before it, DEADSTOCK-Beta-Build is the first version. Turn on Developer Mode and install them with SideQuest." --latest

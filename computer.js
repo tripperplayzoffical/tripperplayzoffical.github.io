@@ -9,7 +9,7 @@ export const rgb=a=>{const f=v=>Math.max(.07,v/9);return new T.Color().setRGB(f(
 export class Computer{
  constructor(scene,mats,x,z,who,changed,click,join,friends=()=>[],pid=i=>i){this.pid=pid;Object.assign(this,{who,changed,click,join,friends,code:'',status:'',tab:'NAME',ch:0,typing:false,near:false,blink:0,arm:[true,true]});
   const g=this.g=new T.Group();g.position.set(x,0,z);scene.add(g);const std=(c,r=.6)=>mats.std({color:c,roughness:r}),box=(w,h,d,X,Y,Z,m,p=g)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(X,Y,Z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
-  const shell=std(0xb9b7a6),dark=std(0x23282a),steel=std(0x6d7675,.35);box(1.5,.42,.5,0,.21,.25,steel);box(.5,.3,.22,0,.55,.2,shell);
+  const shell=std(0xb9b7a6),dark=std(0x23282a),steel=std(0x6d7675,.35);{const top=std(0x9a6d42,.6);box(2.1,.05,1.15,0,.4,.5,top);box(2.1,.03,1.15,0,.36,.5,steel);for(const a of[-1,1])for(const b of[-.03,1.03])box(.06,.36,.06,a*.99,.18,b,steel);for(const a of[-1,1])box(.04,.04,1.05,a*.99,.12,.5,steel);box(1.96,.24,.03,0,.24,.02,steel)}box(.5,.3,.22,0,.55,.2,shell);
   const mon=new T.Group();mon.position.set(0,1.12,.3);mon.rotation.x=-.1;g.add(mon);box(1.08,.74,.36,0,0,-.06,shell,mon);box(.96,.62,.03,0,.01,.125,dark,mon);
   this.cv=document.createElement('canvas');this.cv.width=768;this.cv.height=480;this.tx=new T.CanvasTexture(this.cv);this.tx.colorSpace=T.SRGBColorSpace;const s=new T.Mesh(new T.PlaneGeometry(.9,.5625),new T.MeshBasicMaterial({map:this.tx}));s.position.set(0,.01,.142);mon.add(s);
   const kb=this.kb=new T.Group();kb.position.set(0,.55,.7);kb.rotation.x=-.75;g.add(kb);box(1.26,.45,.05,0,0,-.03,shell,kb);

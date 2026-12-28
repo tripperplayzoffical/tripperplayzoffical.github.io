@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sublevel Nine</title>
+<title>Deadstock</title>
 <script>
 // An installed app may open VR by itself, so ask at once: the permission from tapping the icon can run out while the game loads.
 if(navigator.xr&&(matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||window.getDigitalGoodsService!==undefined&&!matchMedia('(display-mode:browser)').matches))window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
 </script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b1012">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;600&display=swap');
+@font-face{font-family:'Saira Stencil One';src:url(fonts/stencil.ttf)}@font-face{font-family:Saira;src:url(fonts/saira.ttf);font-weight:400 700}
 :root{color-scheme:dark;--ink:#e6ebe4;--dim:#a3ada5;--red:#d4301f}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#030504;color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif}
@@ -44,7 +44,7 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <canvas id="map" width="750" height="600" hidden aria-label="Facility map"></canvas>
 <div id="fade"></div>
 <div id="timer" hidden></div>
-<div id="start" hidden><div><h1>Sublevel Nine</h1><p>Explore the lab, dress up your ape and play as the monster.</p><div class="row"><button class="go" id="hop">Hop on VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Flickering lights and loud jumpscares.</p></div></div>
+<div id="start" hidden><div><h1>Deadstock</h1><p>Explore the warehouse, dress up your ape and play as the monster.</p><div class="row"><button class="go" id="hop">Hop on VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Flickering lights and loud jumpscares.</p></div></div>
 <div id="crash" hidden><div><h1 id="crashT">Game crashed</h1><p id="crashP">You were hit by the kick hammer. Your name, color, coins, level and cosmetics are all saved.</p><button class="go" id="rejoin">Rejoin</button></div></div>
 <div id="menu" hidden><div>
 <h1 id="ttl">Paused</h1>
@@ -56,14 +56,15 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <div class="row" id="diff"><button data-d=".85">Easy</button><button data-d="1" aria-pressed="true">Normal</button><button data-d="1.2">Nightmare</button></div>
 <p><label>Brightness <input id="bri" type="range" min=".5" max="3" step=".1" value="1" style="vertical-align:middle"></label></p>
 <details><summary>Controls and monsters</summary>
-<p><b>VR:</b> no walking stick. Swing your arms and push off floors, walls and tables. Right stick turns, A or B switches the headlamp, trigger and grip bend your fingers. Poke the lobby computer's keys with your index finger.</p>
-<p><b>Together:</b> everyone who opens this page lands in the same open lab. To play privately, enter the same code at the lobby computer.</p>
+<p><b>VR:</b> no walking stick. Swing your arms and push off floors, walls and tables. Right stick turns, A or B switches the headlamp (B turns on perma ban while you hold the axe), trigger and grip bend your fingers. Poke the lobby computer's keys with your index finger.</p>
+<p><b>Together:</b> everyone who opens this page lands in the same open game. To play privately, enter the same code at the lobby computer.</p>
 <p><b>Mines:</b> take the lobby elevator. Get the free pickaxe and backpack. In VR, hold grip to grab the pickaxe on your right side, hit ores, then grab the crystals and put them in the bag on your left side. Hold the bag over the GRINDER and tip it to get Metila and coins. Drop your pickaxe and bag in STORAGE to save them, and press EJECT to get them back. Level 20 has diamonds, emeralds, rubies and jade. Level 40 has the best ores of all.</p>
 <p><b>BTM:</b> press Play on the red stand. It needs 2 players. Vote for a map, then a mode. As the monster, grip someone in VR and pull with your other hand. In Shapeshifter, Y in VR or Q on a keyboard changes your shape.</p>
-<p><b>The Orderly</b> hunts by sight. <b>The Foreman</b> always knows where you are. <b>Hush</b> is blind but hears you. <b>Pip</b> fits in vents and runs from your headlamp. <b>Subject 9</b> moves when you look away. <b>Test Pattern</b> teleports. Playing as Test Pattern, press E, or X or Y in VR, to teleport.</p></details>
+<p><b>The Orderly</b> hunts by sight. <b>The Foreman</b> always knows where you are. <b>Hush</b> is blind but hears you. <b>Pip</b> is small and runs from your headlamp. <b>Subject 9</b> moves when you look away. <b>Test Pattern</b> teleports. Playing as Test Pattern, press E, or X or Y in VR, to teleport.</p></details>
 <small id="note">Flickering lights and loud jumpscares. Headphones recommended.</small>
 </div></div>
-<div id="load"><h1>Sublevel Nine</h1><span id="lt">Loading the engine…</span><i id="lb"></i></div>
+<div id="load"><h1>Deadstock</h1><span id="lt">Loading the engine…</span><i id="lb"></i></div>
+<script>window.packFetch=fetch("pack.gz")</script>
 <script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l)l.textContent='Could not start: '+(e.message||'a file failed to load')+'. Try reloading.'},true)</script>
 <script type="module" src="p2p.js"></script>
 <script type="module" src="game.js"></script>
