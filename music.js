@@ -14,14 +14,17 @@ export const TRACKS={
   if(i%16==0){m.kick(t,.45);m.bass(r,t,1.1,.3)}if(i%16==10)m.bass(r,t,.4,.22);if(i%16==8)m.tink(t,.16);if(i%32==28)m.tink(t,.1);if(i%4==2)m.hat(t,.035)}},
  chase:{bpm:148,len:64,vol:.72,play(m,i,t){const r=[33,33,36,32][i>>4];m.saw(r+(i%8==6?12:i%8==3?1:0),t,.1,.22);if(i%4==0)m.kick(t,.75);if(i%8==4)m.snare(t,.34);if(i%2)m.hat(t,.08);if(i%16==0)m.stab(r+36,t,.12);if(i%32==26)m.stab(r+42,t,.12)}}};
 export class Music{
- constructor(c,out,rev,noise){Object.assign(this,{c,rev,noise,cur:'',on:true,buses:{}});this.m=c.createGain();this.m.gain.value=1;this.m.connect(out);for(const k in TRACKS){const g=c.createGain();g.gain.value=0;if(k=='lobby'){const p=this.box=c.createPanner();p.panningModel='HRTF';p.refDistance=5;p.rolloffFactor=1.1;g.connect(p).connect(this.m)}else g.connect(this.m);this.buses[k]={g,i:0,t:0}}}
+ constructor(c,out,rev,noise){Object.assign(this,{c,rev,noise,cur:'',on:true,buses:{}});this.m=c.createGain();this.m.gain.value=1;this.m.connect(out);for(const k in TRACKS){const g=c.createGain();g.gain.value=0;if(k=='lobby'){const p=this.box=c.createPanner();p.panningModel='equalpower';p.refDistance=5;p.rolloffFactor=1.1;g.connect(p).connect(this.m)}else g.connect(this.m);this.buses[k]={g,i:0,t:0}}
+  // a timer keeps the notes coming even while the game is busy drawing
+  this.timer=setInterval(()=>this.fill(),120)}
  set(on){this.on=on;this.m.gain.setTargetAtTime(on?1:0,this.c.currentTime,.2)}
- at(p){const b=this.box;if(b){b.positionX.value=p.x;b.positionY.value=p.y;b.positionZ.value=p.z}}
- // call often: fades to the wanted track and keeps a third of a second of notes ready
- tick(want){const now=this.c.currentTime;if(want!=this.cur){this.cur=want;for(const k in this.buses)this.buses[k].g.gain.setTargetAtTime(k==want?TRACKS[k].vol:0,now,k=='chase'||want=='chase'?.35:1.4);const b=this.buses[want];if(b&&b.t<now){b.t=now+.05;b.i=0}}
-  const b=this.buses[want],T=TRACKS[want];if(!b||!this.on)return;if(b.t<now-.5)b.t=now+.05;while(b.t<now+.33){this.o=b.g;T.play(this,b.i,Math.max(b.t,now));b.i=(b.i+1)%T.len;b.t+=15/T.bpm}}
+ at(p){const b=this.box;if(b&&(b.x!==p.x||b.z!==p.z)){b.x=p.x;b.z=p.z;b.positionX.value=p.x;b.positionY.value=p.y;b.positionZ.value=p.z}}
+ // call often: fades to the wanted track
+ tick(want){if(want==this.cur)return;const now=this.c.currentTime;this.cur=want;for(const k in this.buses)this.buses[k].g.gain.setTargetAtTime(k==want?TRACKS[k].vol:0,now,k=='chase'||want=='chase'?.35:1.4);const b=this.buses[want];if(b&&b.t<now){b.t=now+.05;b.i=0}this.fill()}
+ // keeps most of a second of notes ready. After a freeze the missed notes are dropped, never all played at once
+ fill(){const c=this.c,b=this.buses[this.cur],T=TRACKS[this.cur];if(!b||!this.on||c.state=='suspended')return;const now=c.currentTime,q=15/T.bpm;while(b.t<now+.02){b.i=(b.i+1)%T.len;b.t+=q}while(b.t<now+.8){this.o=b.g;T.play(this,b.i,b.t);b.i=(b.i+1)%T.len;b.t+=q}}
  env(t,a,len,v,wet){const c=this.c,g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(this.o);if(wet){const w=c.createGain();w.gain.value=wet;g.connect(w).connect(this.o==this.solo?this.o:this.rev)}return g}
- osc(type,f,t,len,to,f1){const o=this.c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+len);o.connect(to);o.start(t);o.stop(t+len+.05);return o}
+ osc(type,f,t,len,to,f1){const o=this.c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+len);o.connect(to);o.start(t);o.stop(t+len+.05);o.onended=()=>o.disconnect();return o}
  low(f,to){const b=this.c.createBiquadFilter();b.type='lowpass';b.frequency.value=f;b.connect(to);return b}
  nz(t,len,type,f,q,v){const s=this.c.createBufferSource(),b=this.c.createBiquadFilter();s.buffer=this.noise;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b).connect(this.env(t,.002,len,v));s.start(t,(t*7)%1.5);s.stop(t+len+.05)}
  pad(n,t,len,v){const g=this.env(t,len*.3,len,v,.5),b=this.low(900,g);for(const d of[-.06,.07])this.osc('sawtooth',hz(n+d),t,len,b)}
