@@ -18,5 +18,5 @@ async function open(name){const r=join({appId:OWNER.app,password:OWNER.app+'/'+n
   async leave(){gone=true;L.clear();await r.leave()}}}
 let base=null;const room=()=>base??=open('open').then(b=>Object.assign(b,{join:open}));
 window.claude={owner,use:async n=>n=='room'?room().catch(e=>(console.warn(e),null)):n=='user'?(await ready,{canEdit:async()=>!!key}):null};
-if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol=='https:'&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;const b=document.getElementById('inst');if(b)b.hidden=false});document.getElementById('inst')?.addEventListener('click',()=>ask?.prompt());
