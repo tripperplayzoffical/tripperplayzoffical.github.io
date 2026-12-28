@@ -17,17 +17,20 @@ import {Button,Screen,machine,grinder,locker2,metilaMark,makePick,makeBag,stand,
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,rnd=n=>Math.random()*n;
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let loadPanel=null;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const step=(t,f)=>{loadPanel?.(f);$('lt').textContent=t;$('lb').style.width=f+'%';return new Promise(r=>setTimeout(r,20))};
+const step=(t,f)=>{loadPanel?.(f);$('lt').textContent=t;$('lb').style.width=$('lh').style.left=f+'%';return new Promise(r=>setTimeout(r,4))};
 
 let staff=false,booted=false;setRoles(id=>window.claude?.roles?.get(id)?.why||0);const GOLD=new T.Color(1.9,1.25,.3);
 // ---------- renderer ----------
 const ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.2;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
-ren.xr.enabled=true;ren.xr.setReferenceSpaceType('local');ren.xr.setFoveation?.(1);
+ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.2;// no live shadows: from a lamp on your own head they only show up as shimmer
+ren.shadowMap.enabled=false;
+ren.xr.enabled=true;ren.xr.setReferenceSpaceType('local');ren.xr.setFoveation?.(.4);
 document.body.prepend(ren.domElement);
 // The headset shows its own loading dots until the first picture arrives, so send one at once and finish loading behind it
 const early=[null,null];[0,1].forEach(i=>{const c=ren.xr.getController(i);c.addEventListener('connected',e=>early[i]=e.data);c.addEventListener('disconnected',()=>early[i]=null)});
-window.earlyVR?.then(async s=>{if(!s||booted)return;try{await ren.xr.setSession(s);if(booted)return;const S=new T.Scene(),K=new T.PerspectiveCamera(70,1,.05,20),c=document.createElement('canvas');c.width=1024;c.height=420;const g=c.getContext('2d'),x=new T.CanvasTexture(c),o=new T.Mesh(new T.PlaneGeometry(1.9,.78),new T.MeshBasicMaterial({map:x}));S.background=new T.Color(0x0a0d10);S.add(K);o.position.set(0,0,-1.9);K.add(o);loadPanel=f=>{g.fillStyle='#0a0d10';g.fillRect(0,0,1024,420);g.textAlign='center';g.fillStyle='#e8edf0';g.font='400 150px "Saira Stencil One",Impact,sans-serif';g.fillText('DEADSTOCK',512,190);g.fillStyle='#232b31';g.fillRect(162,270,700,22);g.fillStyle='#ff3a28';g.fillRect(162,270,7*f,22);x.needsUpdate=true};loadPanel(5);ren.setAnimationLoop(()=>{if(!booted)ren.render(S,K)})}catch(e){}});
+window.earlyVR?.then(async s=>{if(!s||booted)return;try{await ren.xr.setSession(s);if(booted)return;const S=new T.Scene(),K=new T.PerspectiveCamera(70,1,.05,20),c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),x=new T.CanvasTexture(c),o=new T.Mesh(new T.PlaneGeometry(1.9,.95),new T.MeshBasicMaterial({map:x}));S.background=new T.Color(0x0a0d10);S.add(K);o.position.set(0,0,-2.2);S.add(o);let n=0,set=false;loadPanel=f=>{g.fillStyle='#0a0d10';g.fillRect(0,0,1024,512);g.textAlign='center';g.fillStyle='#e8edf0';g.font='400 150px "Saira Stencil One",Impact,sans-serif';g.fillText('DEADSTOCK',512,170);g.fillStyle='#232b31';g.fillRect(162,400,700,30);g.fillStyle='#ff3a28';g.fillRect(162,400,7*f,30);g.imageSmoothingEnabled=false;window.pixHead(g,162+7*f-72,256,144);x.needsUpdate=true};loadPanel(5);ren.setAnimationLoop(()=>{if(booted)return;ren.render(S,K);
+ // the panel is put in front of you once, then it stays there while you look around
+ if(!set&&(++n>40||n>2&&K.quaternion.x**2+K.quaternion.y**2+K.position.lengthSq()>1e-7)){set=true;const y=new T.Euler().setFromQuaternion(K.quaternion,'YXZ').y;o.position.set(K.position.x-Math.sin(y)*2.2,K.position.y,K.position.z-Math.cos(y)*2.2);o.rotation.y=y}})}catch(e){}});
 const scene=new T.Scene();scene.background=new T.Color(0x0b1012);scene.fog=new T.FogExp2(0x10171a,.024);
 const cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.04,70),rig=new T.Group();rig.add(cam);scene.add(rig);
 let ratio=Math.min(devicePixelRatio,1.5);
@@ -78,7 +81,7 @@ chair(scene,52.15,62.1,.25);level.col(51.88,52.42,0,.43,61.86,62.34);level.col(5
 credits(scene,U.time,34.3,2.4,60.1,0,[['Purplefish - Main Owner',0],['RandomBisuitGT - W Friend/Mod',1],['FlexoFrogVR',3],['Blank',2],['Blank',2],['Blank',2]]);
 
 // ---------- headlamp and dust ----------
-const lamp=new T.SpotLight(0xffecd0,0,30,.62,.6,.75);lamp.castShadow=true;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.camera.near=.25;lamp.shadow.bias=-.0006;lamp.shadow.normalBias=.02;
+const lamp=new T.SpotLight(0xffecd0,0,30,.62,.6,.75);
 {const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=g.createRadialGradient(128,128,4,128,128,126);
  [[0,'#fff'],[.22,'#fff'],[.3,'#b9b4a8'],[.42,'#d2ccbd'],[.6,'#6b675e'],[.8,'#2d2b27'],[1,'#000']].forEach(a=>r.addColorStop(...a));g.fillStyle=r;g.fillRect(0,0,256,256);lamp.map=new T.CanvasTexture(c)}
 scene.add(lamp,lamp.target);let lampOn=true;
@@ -102,7 +105,7 @@ function sees(a,b){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.3);for(let
 
 // ---------- state ----------
 let grav=1,load=null;const vel=V(),P={yaw:0,pitch:0,eye:1.12,ground:false,stride:0,crouch:false};
-let mode='menu',started=false,time=0,hard=1,scare=null,noises=[],host=true,nz=0,nr=0,tickN=0,gap=0,savedPos=null,look=V(0,0,-1),flick=1,zone=0,md=0,ride=null,rode=null,lite=false,crashed=false,warp=0;
+let mode='menu',started=false,time=0,hard=1,scare=null,noises=[],host=true,nz=0,nr=0,tickN=0,gap=0,savedPos=null,look=V(0,0,-1),zone=0,md=0,ride=null,rode=null,lite=false,crashed=false,warp=0;
 const xr=()=>ren.xr.isPresenting,eye=()=>{if(!xr())return rig.position.clone();rig.updateMatrixWorld();return rig.localToWorld(cam.position.clone())};
 const center=(c,r)=>V(c*C+C/2,0,r*C+C/2);
 
@@ -177,7 +180,7 @@ for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>{hard=+b.data
 $('friends').onclick=e=>{friends=!friends;e.target.setAttribute('aria-pressed',friends);if(friends)online();else if(net.on){net.leave();host=true;for(const f of pals)if(f.peer)f.free()}who()};
 $('bri').oninput=e=>{U.bri.value=+e.target.value;store('s9bri',e.target.value)};{const b=store('s9bri');if(b){$('bri').value=b;U.bri.value=+b}}
 $('vr').onclick=async()=>{const n={set textContent(t){$('note').textContent=$('snote').textContent=t;say(t,9)}};if(!navigator.xr){n.textContent='This is a VR game. Open it in the browser on your headset.';return}
- try{const w=window.earlyVR;window.earlyVR=null;const s=await w||await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});if(ren.xr.getSession()!==s)await ren.xr.setSession(s);s.addEventListener('visibilitychange',()=>snd.hold(s.visibilityState=='hidden'));for(const k of['selectstart','squeezestart'])s.addEventListener(k,()=>{if(snd.c?.state=='suspended'&&!crashed&&s.visibilityState!='hidden')snd.start()});panel.visible=true;scene.traverse(o=>{if(o.isSkinnedMesh&&o.parent.children.filter(c=>c.isSkinnedMesh).indexOf(o)%2)o.visible=false});lamp.shadow.mapSize.set(512,512);lamp.shadow.map?.dispose();lamp.shadow.map=null;lite=true;play();if(mode=='pause')resume();if(!scare)goHome();$('bar').hidden=true;$('touch').hidden=true;$('map').hidden=true;pc0.typing=false;
+ try{const w=window.earlyVR;window.earlyVR=null;const s=await w||await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});if(ren.xr.getSession()!==s)await ren.xr.setSession(s);s.addEventListener('visibilitychange',()=>snd.hold(s.visibilityState=='hidden'));for(const k of['selectstart','squeezestart'])s.addEventListener(k,()=>{if(snd.c?.state=='suspended'&&!crashed&&s.visibilityState!='hidden')snd.start()});panel.visible=true;scene.traverse(o=>{if(o.isSkinnedMesh&&o.parent.children.filter(c=>c.isSkinnedMesh).indexOf(o)%2)o.visible=false});lite=true;play();if(mode=='pause')resume();if(!scare)goHome();$('bar').hidden=true;$('touch').hidden=true;$('map').hidden=true;pc0.typing=false;
   s.addEventListener('end',()=>{snd.hold(false);panel.visible=false;cam.position.set(0,0,0);cam.rotation.set(0,0,0);size();$('bar').hidden=false;$('touch').hidden=!touch;if(crashed){$('bar').hidden=$('touch').hidden=true;return}P.eye=1.12;if(!scare)goHome()})}
  catch(e){if(quietVR)$('snote').textContent='Press anywhere to jump into VR.';else n.textContent=headset?'VR could not start here: '+e.message:'This is a VR game. Open this page in the browser on your headset to play.'}quietVR=false};
 // Straight into VR. An installed app may do this by itself; a normal browser tab needs one press first, so the whole start screen is the button.
@@ -209,18 +212,21 @@ function moveDesk(dt){if(mods.fly){const s=Math.sin(P.yaw),c=Math.cos(P.yaw),x=(
 const hist=[];
 // how much longer your arms are than an ape's
 const reach=()=>look3()?Math.max(1,KIND().eye/.72):1,grip=(h,e)=>{const w=h.c.getWorldPosition(V()),k=h.reach=reach();return k==1?w:w.sub(e).multiplyScalar(k).add(e)};
-function moveVR(dt){leap-=dt;rig.updateMatrixWorld();const e=eye(),mv=V();let n=0;
+// Your body follows your hands with a little give, and a jump is the average speed of your last tenth of a second. So one quick tap can't launch you
+let swung=false;
+function moveVR(dt){leap-=dt;const rt=Math.max(dt,rawDt);rig.updateMatrixWorld();const e=eye(),mv=V();let n=0;
  for(const h of hands){if(!h.src){h.touch=false;continue}h.c.updateMatrixWorld();const t=grip(h,e);t.sub(e).clampLength(0,1.1*h.reach).add(e);
   const q=t.clone(),o={};pushOut(q,.075,o);
   if(o.hit){if(!h.touch){const sp=t.distanceTo(h.raw||t)/dt;snd.slap(clamp(sp/6,.05,.8));noise(t,clamp(sp*2.2,1,14));h.src.gamepad?.hapticActuators?.[0]?.pulse?.(clamp(sp/6,.1,.8),40);h.last.copy(q)}
    const a=h.last.clone();pushOut(a,.07);mv.add(a.sub(t));n++;h.touch=true}else{h.touch=false;h.last.copy(t)}
   h.raw=t;h.t=t}
  const old=rig.position.clone();
- if(n&&!mods.fly){mv.divideScalar(n).clampLength(0,.5);rig.position.add(mv);vel.set(0,0,0)}else if(mods.fly){const ax=q=>{const h=hands.find(h=>h.src&&side(h)==q);return h?.src.gamepad?.axes[3]||0},dz=v=>Math.abs(v)>.15?v:0;vel.copy(look).multiplyScalar(-dz(ax(1))*(mods.speed?13:7));vel.y+=-dz(ax(-1))*5;rig.position.addScaledVector(vel,dt)}else{vel.y-=9.8*grav*dt;rig.position.addScaledVector(vel,dt)}
+ if(n&&!mods.fly){mv.divideScalar(n).multiplyScalar(1-Math.exp(-rt*75)).clampLength(0,9*rt);rig.position.add(mv);vel.set(0,0,0)}else if(mods.fly){const ax=q=>{const h=hands.find(h=>h.src&&side(h)==q);return h?.src.gamepad?.axes[3]||0},dz=v=>Math.abs(v)>.15?v:0;vel.copy(look).multiplyScalar(-dz(ax(1))*(mods.speed?13:7));vel.y+=-dz(ax(-1))*5;rig.position.addScaledVector(vel,dt)}else{vel.y-=9.8*grav*dt;rig.position.addScaledVector(vel,dt)}
  let hd=eye(),b0=hd.clone();const o={};pushOut(hd,.17,o);const bh=look3()?KIND().eye-.19:.26,body=hd.clone();body.y-=bh;const g=pushOut(body,.19);hd=body.clone();hd.y+=bh;rig.position.add(hd.sub(b0));
- const real=rig.position.clone().sub(old).divideScalar(dt);if(mods.fly){hist.length=0}else if(n){hist.push(real);if(hist.length>6)hist.shift()}
- else{if(hist.length){const a=V();hist.forEach(v=>a.add(v));a.divideScalar(hist.length);if(a.length()>.9){a.multiplyScalar(1.15*(look3()?KIND().boost:1)*fast());if(mods.speed){a.x*=1.8;a.z*=1.8;a.y*=1.15}vel.copy(a.clampLength(0,mods.speed||fast()>1?14:8.5))};hist.length=0}
-  else if(o.hit||g){vel.x=real.x*(g?.8:1);vel.z=real.z*(g?.8:1);vel.y=Math.min(vel.y,real.y);if(g)vel.y=Math.max(vel.y,0)}}
+ const real=rig.position.clone().sub(old).divideScalar(rt);if(real.length()>20)real.setLength(20);if(mods.fly){hist.length=0;swung=false}else{hist.push([real,rt]);let w=0,k=hist.length;while(k>0&&w<.11)w+=hist[--k][1];hist.splice(0,k)}
+ if(mods.fly);else if(n)swung=true
+ else{if(swung){swung=false;const a=V();let w=0;for(const[v,t]of hist){a.addScaledVector(v,t);w+=t}a.divideScalar(w||1);const q=(look3()?KIND().boost:1)*fast();a.multiplyScalar((a.length()>.4?1.1:1)*q);if(mods.speed){a.x*=1.8;a.z*=1.8;a.y*=1.1}a.y=Math.min(a.y,5.4*Math.min(q,1.25));vel.copy(a.clampLength(0,mods.speed?13:fast()>1?9.5:6.5*q))}
+  else if(o.hit||g){const s=g?Math.exp(-rt*1.8):1;vel.x=real.x*s;vel.z=real.z*s;vel.y=Math.min(vel.y,real.y);if(g)vel.y=Math.max(vel.y,0)}}
  rig.updateMatrixWorld();
  for(const h of hands){if(!h.src){const q=eye().add(V(h.s*.25,-.45,0).applyAxisAngle(V(0,1,0),rig.rotation.y));h.pos.copy(q);h.h.group.position.copy(q);continue}const w=grip(h,eye());if(h.touch){pushOut(w,.05)}h.pos.copy(w);h.h.group.position.copy(w);h.c.getWorldQuaternion(h.h.group.quaternion);
   const gp=h.src.gamepad,b=i=>gp?.buttons[i]?.value||0;{const q=1-Math.exp(-dt*22),on=i=>gp?.buttons[i]?.touched||b(i)>.05,A=b(0)>.05?.34+b(0)*.66:on(0)?.3:.02,G=.08+b(1)*.92,TH=[3,4,5].some(on)?.85:.05+b(1)*.25;h.ca+=(A-h.ca)*q;h.cb+=(G-h.cb)*q;h.cc=(h.cc??.1)+(TH-(h.cc??.1))*q}h.h.curl(h.ca,h.cb,h.cc);
@@ -280,7 +286,7 @@ function show(m,dt,e){const p=m.g.position,i=mons.indexOf(m),mine=scare?.m==m;
  if(!m.shown){m.shown=true;m.since=0;m.last=p.clone();if(m.say)say(m.say,5);snd.far()}
  if(mine)return 99;m.g.visible=!scare&&p.distanceTo(e)<70;const d=Math.hypot(e.x-p.x,e.z-p.z);
  if(m.st!=m.ost){if(m.st==1&&d<26){snd.roar(p,m.kind)}if(m.st==2)snd.voice(p,'pip');m.ost=m.st}
- if(m.kind=='test'){m.since+=dt;if(p.distanceTo(m.last)>.3){m.since=0;m.last.copy(p);snd.zap(p);if(d<14)flick=.1}}
+ if(m.kind=='test'){m.since+=dt;if(p.distanceTo(m.last)>.3){m.since=0;m.last.copy(p);snd.zap(p)}}
  const o=m.phase||0;m.phase=o+m.sp*dt*(m.kind=='orderly'?.62:m.kind=='hush'?.9:.7);if(Math.floor(m.phase*2)!=Math.floor(o*2)&&d<20)snd.step(p,m.kind,m.sp);
  m.c.animate(m.phase,m.sp,time,m.kind=='test'?(d<8?1:.5):m.st==1?1:0,m.frozen,e);
  m.gr=(m.gr||rnd(4))-dt;if(m.gr<0){m.gr=3+rnd(5);if(d<16&&!m.frozen&&m.kind!='test')snd.voice(p,m.kind)}
@@ -560,7 +566,9 @@ function stageStep(dt,e){for(const p of props)p.o.visible=p.q==zone&&Math.hypot(
 // a real mirror. You have no body in first person, so one is drawn only while the reflection is
 const MIR=V(82,1.42,60.07),mirrorG=new T.Group(),twin=new Friend(scene,5);twin.tag.visible=false;mirrorG.position.copy(MIR);scene.add(mirrorG);addProp(mirrorG,MIR.x,MIR.z,30);
 const glass=new Reflector(new T.PlaneGeometry(4.4,2.3),{textureWidth:1000,textureHeight:523,clipBias:.003,color:0xc4cbd0,multisample:4});glass.position.z=.012;mirrorG.add(glass);{const dull=new T.Mesh(new T.PlaneGeometry(4.4,2.3),mat(0x56616a,{roughness:.1}));mirrorG.add(dull);for(const[w,h,x,y]of[[4.6,.1,0,1.2],[4.6,.1,0,-1.2],[.1,2.5,-2.25,0],[.1,2.5,2.25,0]])mesh(new T.BoxGeometry(w,h,.09),mat(0x3c444b,{roughness:.8}),mirrorG,x,y,.03)}
-const reflect=glass.onBeforeRender;glass.onBeforeRender=function(...a){const hid=[];for(const h of hands)for(const o of[h.h.group,h.f])if(o.visible){o.visible=false;hid.push(o)}for(const o of[panel,tpan,black,menuS.g])if(o.visible){o.visible=false;hid.push(o)}twin.g.visible=!!twin.up;try{reflect.apply(this,a)}finally{twin.g.visible=false;for(const o of hid)o.visible=true}};
+const reflect=glass.onBeforeRender;glass.onBeforeRender=()=>{};
+// drawn once per picture and before it. Drawing it in the middle of the headset's own picture makes that picture flicker
+function mirrorDraw(){if(!glass.visible||!mirrorG.visible||MIR.clone().sub(eye()).dot(look)<-1.5)return;const hid=[];for(const h of hands)for(const o of[h.h.group,h.f])if(o.visible){o.visible=false;hid.push(o)}for(const o of[panel,tpan,black,menuS.g])if(o.visible){o.visible=false;hid.push(o)}twin.g.visible=!!twin.up;try{reflect.call(glass,ren,scene,cam)}finally{twin.g.visible=false;for(const o of hid)o.visible=true}}
 function mirrorStep(dt,e){const on=cellAt(e.x,e.z)=='Q'&&e.distanceTo(MIR)<15;glass.visible=on;twin.up=on&&!scare;if(!on){twin.g.visible=false;twin.fresh=true;return}const R=[...hands].sort((a,b)=>side(a)-side(b));twin.set('me',{n:'',r:self.rgb,e:e.toArray(),l:look.toArray(),o:xr()?0:clamp(P.eye-.6,0,1),h:R.map(h=>[...h.h.group.position.toArray(),...h.h.group.quaternion.toArray(),xr()?h.ca:h.curl,xr()?h.cb:h.curl]),a:0,w:worn()});twin.fresh=true;twin.step(dt);twin.tag.visible=false;twin.g.visible=false}
 // photos of each map for the voting wall
 function snapMaps(){portraits();if(got('shot0')){shots=[0,1,2,3].map(i=>got('shot'+i));return}const w=[],was=lampOn;lampOn=false;scene.fog.density=.012;[[0,64,19.5,-Math.PI/2],[7,243,18,-.9],[8,241,59,-1.2],[11,110,300,-.6]].forEach(([q,x,z,y])=>{let p=V(x,0,z);if(zoneAt(x,z)!=q||cellAt(x,z)=='#')p=cellsOf[q][cellsOf[q].length>>1].clone();place(p,y);cam.rotation.set(-.03,0,0);cam.position.set(0,.45,0);rig.updateMatrixWorld(true);mineB.step(.01,q==11,false,eye());mineA.step(.01,q==7||q==8,false,eye());for(const h of hands)h.h.group.visible=h.f.visible=false;ren.render(scene,cam);const c=document.createElement('canvas');c.width=480;c.height=304;const g=c.getContext('2d'),s=ren.domElement,k=Math.max(480/s.width,304/s.height);g.drawImage(s,(480-s.width*k)/2,(304-s.height*k)/2,s.width*k,s.height*k);w.push(c)});scene.fog.density=.024;lampOn=was;cam.position.set(0,0,0);shots=w}
@@ -593,7 +601,7 @@ function coop(dt,e){if(!net.on)return;const os=net.others().filter(o=>!o.presenc
 // ---------- loop ----------
 let cardT=0,near0=false,slow=0,frames=0,acc=0,staffT=0;
 function tick(dt){time+=dt;U.time.value=time;
- const f1=Math.sin(time*23)*Math.sin(time*7.1)*Math.sin(time*2.3),blinkL=calm?.7:(f1>.12?.12:1)*(Math.sin(time*61)>.9?.6:1);U.g.value.set(1,blinkL,.75+.25*Math.sin(time*2));
+ U.g.value.set(1,.9,.9); // steady lights: nothing blinks
  let near=99;gap=Math.max(0,gap-dt);
  blastStep(eye());if(scare)scareStep(dt);else if(mode=='play'){xr()?moveVR(dt):moveDesk(dt)}
  rig.updateMatrixWorld(true);let e=eye();cam.getWorldDirection(look);if(zoneAt(e.x,e.z)!=zone)zone=level.cull(e);
@@ -604,15 +612,14 @@ function tick(dt){time+=dt;U.time.value=time;
  forearms();hammerStep(dt,e);staffStep(dt,e);pingStep(e);pc0.update(dt,e);const aimB=!xr()&&(pickM?.visible||tool||look3()||menuS.g.visible||buttons.some(b=>b.g.visible&&b.g.position.distanceTo(e)<3)||screens.some(b=>b.g.visible&&b!=menuS&&b.g.getWorldPosition(V()).distanceTo(e)<4.5));$('dot').hidden=!((pc0.near||aimB||hamHeld)&&locked);if(pc0.near&&!near0)say(xr()?'Poke the keys to set your name, color or code.':touch?'Tap the keys to set your name, color or code.':'Click the keys, or press E to type.',5);near0=pc0.near;
  if(xr()&&pc0.near)hands.forEach((h,i)=>{if(h.src&&pc0.poke(i,h.h.tip(V())))h.src.gamepad?.hapticActuators?.[0]?.pulse?.(.5,30)});
  if((staffT-=dt)<0&&!md&&e.distanceTo(V(30.6,1,76.5))<2.2){staffT=8;if(!staff)say('Staff only. The owner of the game can open this.',4)}
- flick=near<7&&!calm&&Math.random()<(7-near)*.02?.15:Math.min(1,flick+dt*9);
- const on=lampOn?1:0;lamp.intensity=on*4.5*flick*(.6+.4*U.bri.value);dust.on.value=on*flick;dust.e.value.copy(e);dust.d.value.copy(look);dust.t.value=time;
+ const on=lampOn?1:0;lamp.intensity=on*4.5*(.6+.4*U.bri.value);dust.on.value=on;dust.e.value.copy(e);dust.d.value.copy(look);dust.t.value=time;
  const r=V(0,.1,0).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion()));lamp.position.copy(e).add(r);const tg=lamp.position.clone().addScaledVector(look,5);lamp.target.position.distanceTo(tg)>14||xr()?lamp.target.position.copy(tg):lamp.target.position.lerp(tg,1-Math.exp(-dt*14));lamp.target.updateMatrixWorld();
  level.update(time,U);snd.update(e,look,near,started,dt);if(started)snd.mus?.at(zone==0?V(57.4,.8,60.6):null),snd.mus?.tick(scare||crashed?'none':md==1&&inRound||!md&&(zone<3||zone==11)&&near<9&&!(SAFE+'E').includes(cellAt(e.x,e.z))&&mons.some(m=>m.on&&m.st==1&&m.g.visible)?'chase':zone==10?'sand':zone==7||zone==8||zone==11?'mines':(SAFE+'E').includes(cellAt(e.x,e.z))||zone==3||zone==9?(boxOn?'lobby':'none'):'lab');
  if((acc+=dt)>.25){acc=0;if((cardT-=.25)<0){cardT=2;net.card({i:self.id,n:self.name.trim()||'APE',c:net.code,q:net.others().length+1})}level.cull(e);hud();labStatus();{const b=bans()?.get(self.id);if(b&&started)crash(WHY(b.why),b.why>9)}const zn=cellAt(e.x,e.z);if(zn=='Y')drawMap(level.feed.canvas,true);if(!$('map').hidden)drawMap()}
  sayT-=dt;if(sayT<0){$('say').style.opacity=0;panel.visible=false}else if(xr())panel.visible=true;tpan.visible=xr()&&!!ttx;
  post.set(near<8?1-near/8:0,time)}
-let prev=performance.now();
-function frame(now){if(crashed)return;const raw=Math.max(0,(now-prev)/1000);prev=now;if(raw>1)gap=2;const dt=Math.min(raw,.05)||.016;tick(dt);xr()?ren.render(scene,cam):post.render();
+let prev=performance.now(),rawDt=0;
+function frame(now){if(crashed)return;const raw=Math.max(0,(now-prev)/1000);prev=now;if(raw>1)gap=2;const dt=Math.min(raw,.05)||.016;rawDt=clamp(raw,dt,.25);if(xr())ren.xr.updateCamera?.(cam);tick(dt);if(xr())ren.xr.updateCamera?.(cam);mirrorDraw();xr()?ren.render(scene,cam):post.render();
  if(!xr()&&!document.hidden){slow+=raw;if(++frames==50){if(slow/50>.024&&ratio>.55){ratio*=.8;size()}slow=frames=0}}}
 booted=true;labels();dress();paintStaff();paintSand();paintBoards();paintVote();if(tampered)setTimeout(()=>say('Your save was edited outside the game, so your money and level were reset.',9),1500);if(fresh){save();setTimeout(()=>say('New account made for this device. You start with 1,000 coins and 10 metila. Set your name at the lobby computer.',9),1500)}navigator.storage?.persist?.().catch(()=>{});snapMaps();level.keep(0);paintSand();$('load').remove();begin();$('bld').onclick=e=>{gore.on=!gore.on;e.target.setAttribute('aria-pressed',gore.on)};$('start').hidden=false;
 ren.setAnimationLoop(frame);
@@ -620,4 +627,4 @@ net.onKick=()=>crash();
 net.init(()=>{who();if(net.room&&!ready&&!busy&&!trip)setTimeout(()=>{if(trip)return;ready=1;online();who()},2500);if(!net.room)ready=0});setInterval(()=>{if(!$('menu').hidden)who()},2000);
 (async()=>{let ok=!window.claude?.use;if(!ok)try{const u=await window.claude.use('user');ok=!!(u&&await u.canEdit());if(ok)ownerTag()}catch(e){}staff=ok=ok||isStaff(self.id);topUp();level.staffDoor.set(!ok);labels();hud()})();
 (async()=>{if(!navigator.xr)return;try{if(await navigator.xr.isSessionSupported('immersive-vr'))autoVR();else $('snote').textContent='This is a VR game. Open this page in the browser on your headset to play.'}catch(e){$('snote').textContent='This view does not allow VR. Open the page in its own tab in the headset browser.'}})();
-window.sublevel={BD,blastPress,bdB,gear,grinders,storeIt,eject,dropGem,get pickM(){return pickM},get bagM(){return bagM},HIP,swingPick,sand,PORTS,items,useTool,paintSand,get load(){return load},mineB,mons,bans,banThem,paintReports,paintBans,paintTags,giveTag,tagS,equipHammer,permaKey,hams,get wk(){return wk},get perma(){return perma},get faces(){return faces},foul,get reports(){return reports},repS,banS,get tool(){return tool},power,snd,hopVR,autoVR,stores,fmt,twin,glass,worn,tryOn,npc,T,rig,cam,P,mons,level,U,hands,tick,begin,play,key,post,ren,scene,vel,pals,net,eye,self,buttons,screens,wall,boards,staffS,menuS,lockS,shop1,shop2,mine,mods,toggle,gore,KINDS,rip,ripKey,clickGrab,shift,strike,friendList,paintBoards,hands,lvl,get grab(){return grab},get limbs(){return limbs},get heldBy(){return heldBy},get inRound(){return inRound},get shots(){return shots},get deadN(){return deadN},set lastVote(v){vote=[B.n,v]},set lastMode(v){vote2=[B.n,v]},joinCode,setMode,route,cellsOf,mannequin,pc:pc0,save,crash,reward,place,labels,get B(){return B},get md(){return md},get host(){return host},get zone(){return zone},get boost(){return boost},get scare(){return scare},get staff(){return staff},set staff(v){staff=v;topUp();level.staffDoor.set(!v);labels()},get crashed(){return crashed},amMon,set lamp(v){lampOn=v},useKey,get hammer(){return hammer},stop(){ren.setAnimationLoop(null)},draw(){post.render()},get mode(){return mode}};
+window.sublevel={BD,blastPress,bdB,gear,grinders,storeIt,eject,dropGem,get pickM(){return pickM},get bagM(){return bagM},HIP,swingPick,sand,PORTS,items,useTool,paintSand,get load(){return load},mineB,mons,bans,banThem,paintReports,paintBans,paintTags,giveTag,tagS,equipHammer,permaKey,hams,get wk(){return wk},get perma(){return perma},get faces(){return faces},foul,get reports(){return reports},repS,banS,get tool(){return tool},power,snd,hopVR,autoVR,stores,fmt,twin,glass,worn,tryOn,npc,T,rig,cam,P,mons,level,U,hands,tick,begin,play,key,post,ren,scene,vel,pals,net,eye,self,buttons,screens,wall,boards,staffS,menuS,lockS,shop1,shop2,mine,mods,toggle,gore,KINDS,rip,ripKey,clickGrab,shift,strike,friendList,paintBoards,hands,lvl,get grab(){return grab},get limbs(){return limbs},get heldBy(){return heldBy},get inRound(){return inRound},get shots(){return shots},get deadN(){return deadN},set lastVote(v){vote=[B.n,v]},set lastMode(v){vote2=[B.n,v]},joinCode,setMode,route,cellsOf,mannequin,pc:pc0,save,crash,reward,place,labels,get B(){return B},get md(){return md},get host(){return host},get zone(){return zone},get boost(){return boost},get scare(){return scare},get staff(){return staff},set staff(v){staff=v;topUp();level.staffDoor.set(!v);labels()},get crashed(){return crashed},amMon,set lamp(v){lampOn=v},useKey,get hammer(){return hammer},stop(){ren.setAnimationLoop(null)},draw(){mirrorDraw();post.render()},moveVR,get rawDt(){return rawDt},get mode(){return mode}};

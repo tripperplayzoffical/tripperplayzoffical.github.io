@@ -33,7 +33,7 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 #map{position:fixed;inset:0;margin:auto;max-width:92vw;max-height:80vh;border:1px solid #58645c}
 #touch button{position:fixed;width:64px;height:64px;padding:0;border-radius:50%;background:#1c2420aa;font-size:14px}
 #load{position:fixed;inset:0;background:#030504;display:grid;place-content:center;gap:10px;padding:20px}
-#load h1{margin:0}#load i{display:block;height:4px;background:var(--red);width:4%}
+#load h1{margin:0}#lw{position:relative;width:min(560px,80vw);height:12px;background:#232b31;margin:74px 0 6px}#load i{display:block;height:100%;background:var(--red);width:4%}#lh{position:absolute;bottom:6px;left:4%;width:72px;height:72px;margin-left:-36px;image-rendering:pixelated}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 </head><body>
@@ -44,7 +44,7 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <canvas id="map" width="750" height="600" hidden aria-label="Facility map"></canvas>
 <div id="fade"></div>
 <div id="timer" hidden></div>
-<div id="start" hidden><div><h1>Deadstock</h1><p>Explore the warehouse, dress up your ape and play as the monster.</p><div class="row"><button class="go" id="hop">Hop on VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Flickering lights and loud jumpscares.</p></div></div>
+<div id="start" hidden><div><h1>Deadstock</h1><p>Explore the warehouse, dress up your ape and play as the monster.</p><div class="row"><button class="go" id="hop">Hop on VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Loud jumpscares.</p></div></div>
 <div id="crash" hidden><div><h1 id="crashT">Game crashed</h1><p id="crashP">You were hit by the kick hammer. Your name, color, coins, level and cosmetics are all saved.</p><button class="go" id="rejoin">Rejoin</button></div></div>
 <div id="menu" hidden><div>
 <h1 id="ttl">Paused</h1>
@@ -61,10 +61,12 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <p><b>Mines:</b> take the lobby elevator. Get the free pickaxe and backpack. In VR, hold grip to grab the pickaxe on your right side, hit ores, then grab the crystals and put them in the bag on your left side. Hold the bag over the GRINDER and tip it to get Metila and coins. Drop your pickaxe and bag in STORAGE to save them, and press EJECT to get them back. Level 20 has diamonds, emeralds, rubies and jade. Level 40 has the best ores of all.</p>
 <p><b>BTM:</b> press Play on the red stand. It needs 2 players. Vote for a map, then a mode. As the monster, grip someone in VR and pull with your other hand. In Shapeshifter, Y in VR or Q on a keyboard changes your shape.</p>
 <p><b>The Orderly</b> hunts by sight. <b>The Foreman</b> always knows where you are. <b>Hush</b> is blind but hears you. <b>Pip</b> is small and runs from your headlamp. <b>Subject 9</b> moves when you look away. <b>Test Pattern</b> teleports. Playing as Test Pattern, press E, or X or Y in VR, to teleport.</p></details>
-<small id="note">Flickering lights and loud jumpscares. Headphones recommended.</small>
+<small id="note">Loud jumpscares. Headphones recommended.</small>
 </div></div>
-<div id="load"><h1>Deadstock</h1><span id="lt">Loading the engine…</span><i id="lb"></i></div>
-<script>window.packFetch=fetch("pack.gz")</script>
+<div id="load"><h1>Deadstock</h1><div id="lw"><i id="lb"></i><canvas id="lh" width="16" height="16"></canvas></div><span id="lt">Loading the engine…</span></div>
+<script>window.packFetch=fetch("pack.gz")
+// a tiny pixel version of your ape's head, in your own color
+window.pixHead=(g,x,y,s)=>{let c=[5,3,2];try{const m=/^[0-9]{3}$/.exec(localStorage.getItem('s9rgb')||'');if(m)c=[...m[0]].map(Number)}catch(e){}const t=k=>'rgb('+c.map(v=>Math.min(255,Math.round((34+v*22)*k+(k>1.2?26:0))))+')',P={b:t(1),d:t(.62),m:t(1.3),w:'#f4f4ee',k:'#15110f'},p=s/16;['......dbbd......','....bbbbbbbb....','...bbbbbbbbbb...','..bbbbbbbbbbbb..','.bbddddbbddddbb.','bbbwwwwbbwwwwbbb','bdbwkkwbbwkkwbdb','bdbwkkwbbwkkwbdb','bbbbwwbbbbwwbbbb','..bbmmmmmmmmbb..','..bmmmkmmkmmmb..','..bmmmmmmmmmmb..','..bmmkkkkkkmmb..','...mmmmmmmmmm...','....dmmmmmmd....'].forEach((r,j)=>[...r].forEach((q,i)=>{if(P[q]){g.fillStyle=P[q];g.fillRect(x+i*p,y+j*p,p,p)}}))};pixHead(document.getElementById('lh').getContext('2d'),0,1,16)</script>
 <script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l)l.textContent='Could not start: '+(e.message||'a file failed to load')+'. Try reloading.'},true)</script>
 <script type="module" src="p2p.js"></script>
 <script type="module" src="game.js"></script>

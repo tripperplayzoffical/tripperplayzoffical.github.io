@@ -31,7 +31,7 @@ export function lit(m,opt={}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,o
  col+=alarm*vec3(1.,.05,.03)*(.05+.28*pow(.5+.5*sin(time*4.2+vW.x*.12),2.));col=(col+vec3(.15,.16,.162))*bri*tint;
  float ao=1.;if(wn.y<-.6)ao=mix(.62,.4,smoothstep(3.,7.,vW.y));else if(wn.y>.6)ao=mix(mix(.3,1.,l.a),1.,smoothstep(.3,1.2,vW.y));else ao=mix(.4,1.,smoothstep(0.,.55,vW.y))*mix(1.,.62,smoothstep(2.6,7.4,vW.y));
  float nl=.42+.58*max(dot(wn,dir),0.);reflectedLight.indirectDiffuse+=col*nl*ao*max(material.diffuseColor,diffuseColor.rgb*.6);
- vec3 hv=normalize(dir+normalize(cameraPosition-vW));float sm=1.-roughnessFactor;reflectedLight.directSpecular+=col*ao*pow(max(dot(wn,hv),0.),mix(6.,260.,sm*sm))*sm*sm*mix(.55,1.6,metalnessFactor);}`)};
+ vec3 hv=normalize(dir+normalize(cameraPosition-vW));float sm=1.-roughnessFactor;reflectedLight.directSpecular+=col*ao*pow(max(dot(wn,hv),0.),mix(6.,80.,sm*sm))*sm*sm*mix(.55,1.6,metalnessFactor);}`)};
  const id=opt.key||'std';m.customProgramCacheKey=()=>id;return m}
 export function makeMaterials(){
  const N=256,np=got('nt'),nd=np?new Uint8Array(np):new Uint8Array(N*N*4);if(!np)for(let y=0,k=0;y<N;y++)for(let x=0;x<N;x++,k+=4){const u=x/N,v=y/N;nd[k]=fbm(u,v,4,5,1)*255;nd[k+1]=fbm(u,v,8,4,9)*255;nd[k+2]=fbm(u,v,16,3,5)*255;nd[k+3]=255}
