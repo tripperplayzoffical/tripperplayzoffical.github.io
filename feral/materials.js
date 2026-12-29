@@ -20,7 +20,7 @@ function bakeNew(name,size,strength,fn){const n=size*size,col=new Uint8Array(n*4
  const r=t(orm);return{map:t(col,1),normalMap:t(nor),roughnessMap:r,metalnessMap:r,roughness:1,metalness:1,vertexColors:true}}
 const V=`varying vec3 vW;`,F=`varying vec3 vW;uniform sampler2D lm,nt;uniform vec3 g;uniform vec3 tint;uniform float alarm,bri,time;`;
 export function lit(m,opt={}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,opt.uniforms||{});
- s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+V+(opt.vHead||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(opt.vBody||'')).replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+V+(opt.vHead||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(opt.vBody||'')).replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nvW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\n');
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+F+(opt.fHead||''))
  .replace('#include <color_fragment>','#include <color_fragment>\n'+(opt.noDirt?'':`{float d=texture2D(nt,vec2(vW.x+vW.y*.6,vW.z+vW.y*.4)*.061).r;float d2=texture2D(nt,vec2(vW.x-vW.y*.3,vW.z*.9+vW.y)*.21).g;diffuseColor.rgb*=mix(.66,1.12,smoothstep(.28,.68,d*.65+d2*.35));}`)+(opt.fColor||''))
  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(opt.fNormal||''))

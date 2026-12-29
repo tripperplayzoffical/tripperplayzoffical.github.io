@@ -36,7 +36,7 @@ function sculptNew(prims,h,paint){
  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));G.setAttribute('color',new T.BufferAttribute(col,3));G.setAttribute('fur',new T.BufferAttribute(fur,1));G.setAttribute('skinIndex',new T.BufferAttribute(si,4));G.setAttribute('skinWeight',new T.BufferAttribute(sw,4));G.setIndex(ix);return G}
 const N3=`varying vec3 vB;varying float vF;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-const vh=`attribute float fur;varying vec3 vB;varying float vF;uniform float sh,len;`,bump=(a,f)=>`{float hh=(n3(vB*${f})+.5*n3(vB*${f}*2.3)+.8*smoothstep(.06,.0,abs(n3(vB*${(f*.33).toFixed(1)})-.5)))*${a};vec3 vp=-vViewPosition,sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gd=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gd);}`;
+const vh=`attribute float fur;varying vec3 vB;varying float vF;uniform float sh,len;`,bump=(a,f)=>`{float hh=(n3(vB*${f})+.5*n3(vB*${f}*2.3)+.8*smoothstep(.06,.0,abs(n3(vB*${(parseFloat(f)*.33).toFixed(1)})-.5)))*${a};vec3 vp=-vViewPosition,sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gd=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gd);}`;
 function skin(o){return lit(new T.MeshStandardMaterial({vertexColors:true,roughness:o.rough,metalness:0}),{key:'skin'+o.f+o.a,noDirt:1,uniforms:{sh:{value:0},len:{value:0}},vHead:vh,vBody:'vB=position;vF=fur;',fHead:N3,fColor:`{float v=n3(vB*22.)*.6+n3(vB*70.)*.4;diffuseColor.rgb*=mix(.62,1.2,v);diffuseColor.r*=1.+.35*smoothstep(.07,.0,abs(n3(vB*13.)-.5));}`,fNormal:bump(o.a,o.f)})}
 // smooth and even, for players
 function plain(){return lit(new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0}),{key:'plain',noDirt:1,uniforms:{sh:{value:0},len:{value:0}},vHead:vh,vBody:'vB=position;vF=fur;',fHead:N3,fColor:'diffuseColor.rgb*=.93+.1*n3(vB*55.);'})}
@@ -74,19 +74,28 @@ function brute(o){const S=[-1,1],sin=Math.sin,cos=Math.cos,{hy,by,hd,hz=.12,hr,s
 // ---------- monsters made from the player's own model: same head, fur, belly and hands, gone wrong ----------
 const beastTone=(c,l)=>new T.Color(c).multiplyScalar(l);
 // kind: 0 belly, 1 fur, 2 face, 3 claw, 4 bare bone
-function beastMat(o,face){const U1={faceT:{value:face},c2:{value:new T.Color(o.c2??0x5a100a)},pale:{value:new T.Color(o.face)},spot:{value:o.spot||0},band:{value:o.band||0},gore:{value:o.gore??.5},vest:{value:new T.Color(o.vest||0)},ves:{value:o.vest?1:0}};
- return lit(new T.MeshStandardMaterial({map:chimpT[0],color:new T.Color(o.c),roughness:o.rough||.72,metalness:0}),{key:'beast',noDirt:1,uniforms:U1,vHead:'attribute float kind;attribute float part;varying float vK;varying float vP;varying vec3 vB;',vBody:'vK=kind;vP=part;vB=position;',fHead:N3.replace('varying float vF;','')+'varying float vK;varying float vP;uniform sampler2D faceT;uniform vec3 c2,pale,vest;uniform float spot,band,gore,ves;',
-  fColor:`{vec3 a=texture2D(map,vMapUv).rgb,b=texture2D(faceT,vMapUv).rgb;float n=n3(vB*17.)*.6+n3(vB*41.)*.4,big=n3(vB*7.+3.);vec3 k=diffuse;if(ves>.5&&vP>.5&&vP<1.5){k=vest;}
+const bloodOn={value:1};export const setBlood=v=>bloodOn.value=v?1:0;
+function beastMat(o,face){const U1={faceT:{value:face},c2:{value:new T.Color(o.c2??0x5a100a)},pale:{value:new T.Color(o.face)},spot:{value:o.spot||0},band:{value:o.band||0},gore:{value:o.gore??.5},vest:{value:new T.Color(o.vest||0)},ves:{value:o.vest?1:0},bOn:bloodOn,low:{value:o.up?o.by-o.arm:.05},top:{value:o.by}};
+ return lit(new T.MeshStandardMaterial({map:chimpT[0],color:new T.Color(o.c),roughness:o.rough||.78,metalness:0}),{key:'beast',noDirt:1,uniforms:U1,vHead:'attribute float kind;attribute float part;varying float vK;varying float vP;varying vec3 vB;',vBody:'vK=kind;vP=part;vB=position;',fHead:N3.replace('varying float vF;','')+'varying float vK;varying float vP;uniform sampler2D faceT;uniform vec3 c2,pale,vest;uniform float spot,band,gore,ves,bOn,low,top;float wetB;',
+  fColor:`{vec3 a=texture2D(map,vMapUv).rgb,b=texture2D(faceT,vMapUv).rgb;float n=n3(vB*17.)*.6+n3(vB*41.)*.4,big=n3(vB*7.+3.),hair=n3(vec3(vB.x*95.,vB.y*24.,vB.z*95.));vec3 k=diffuse;if(ves>.5&&vP>.5&&vP<1.5){k=vest;}
   if(spot>0.)k=mix(k,c2,smoothstep(1.-spot,1.04-spot,n3(vB*13.+5.)));if(band>0.&&(vP>.5))k=mix(k*.55,c2,smoothstep(-.35,.1,sin(vB.y*band+vB.x*13.+sin(vB.z*9.)*2.)));
-  vec3 c=vK<.5?pale*(.62+.45*n):vK<1.5?a*k:vK<2.5?b*k:vK<3.5?vec3(.05,.035,.03):vec3(.72,.62,.45)*(.6+.5*n);c*=mix(1.,.45,smoothstep(.55,.85,big)*.75);
-  float bl=gore*smoothstep(.62,.7,n3(vB*9.+11.)*.75+n*.25);if(vK>1.5&&vK<2.5)bl=max(bl,gore*1.3*smoothstep(.34,.05,distance(vMapUv*vec2(1.,1.25),vec2(.5,.14))+n*.12));
-  diffuseColor.rgb=mix(c,vec3(.17,.006,.004)*(.6+n),clamp(bl,0.,.92));diffuseColor.a=1.;}`})}
+  vec3 c=vK<.5?pale*(.4+.6*n)*(.75+.35*hair):vK<1.5?a*k*(.45+.95*hair):vK<2.5?b*k*(.8+.3*hair):vK<3.5?vec3(.05,.035,.03):vec3(.72,.62,.45)*(.6+.5*n);c*=mix(1.,.32,smoothstep(.5,.85,big)*.8);
+  // blood: soaked hands and forearms, a wet mouth, runs down the front, and splashes
+  float m=n3(vB*11.+11.)*.65+n*.35,run=n3(vec3(vB.x*42.,vB.y*5.,vB.z*42.)),bl=smoothstep(.76-gore*.12,.79-gore*.12,m);
+  if(vP>1.5)bl=max(bl,smoothstep(.0,.16,gore*.72-(vB.y-low)/max(.2,top-low)+(run-.5)*.75+(m-.5)*.6));
+  if(vP>.5&&vP<1.5)bl=max(bl,smoothstep(.0,.14,gore*.55-(top-vB.y)*.95+(run-.5)*1.2)*step(0.,vB.z+.05));
+  if(vK>1.5&&vK<2.5)bl=max(bl,smoothstep(.0,.1,gore*.36+.02-distance(vMapUv*vec2(1.,1.25),vec2(.5,.14))+(run-.5)*.22));
+  bl*=bOn;wetB=bl;vec3 rd=mix(vec3(.15,.003,.002),vec3(.035,.001,.001),smoothstep(.3,.7,n));diffuseColor.rgb=mix(c,rd,clamp(bl,0.,.95));diffuseColor.a=1.;}`,
+  fNormal:bump('.0045*(1.-.75*wetB)','60.')+'roughnessFactor=mix(roughnessFactor,.27,wetB);'})}
 const beastFaces={};
 // the player's face with the eyes gouged out, or sewn shut
 function beastFace(kind){if(beastFaces[kind])return beastFaces[kind];const c=document.createElement('canvas');c.width=c.height=448;const g=c.getContext('2d');g.drawImage(chimpT[0].image,0,0,448,448);const blob=(x,y,a,b,al)=>{const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,`rgba(0,0,0,${al})`);r.addColorStop(.62,`rgba(4,1,1,${al})`);r.addColorStop(1,'rgba(20,2,2,0)');g.save();g.translate(x,y);g.scale(a,b);g.fillStyle=r;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore()};
- g.lineCap='round';for(const s of[-1,1]){const x=224+s*98;if(kind=='blind'){g.strokeStyle='#160505';g.lineWidth=9;g.beginPath();g.moveTo(x-36,258);g.quadraticCurveTo(x,274,x+36,256);g.stroke();g.lineWidth=5;for(let i=-3;i<4;i++){g.beginPath();g.moveTo(x+i*11-3,246);g.lineTo(x+i*11+4,282);g.stroke()}}
-  else if(kind=='eyes'){blob(x,256,58,52,1);blob(x,262,46,44,1);g.strokeStyle='#120303';for(let i=0;i<4;i++){const q=x-24+i*16;g.lineWidth=7-i;g.beginPath();g.moveTo(q,290);g.lineTo(q+s*(i-1)*3,320+(i*37%50));g.stroke()}g.lineWidth=12;g.beginPath();g.moveTo(224+s*32,234);g.lineTo(224+s*140,186);g.stroke()}
-  blob(224+s*27,316,9,11,1)}
+ g.lineCap='round';const line=(w,al,...p)=>{g.strokeStyle=`rgba(12,4,4,${al})`;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.quadraticCurveTo(...p.slice(2));g.stroke()};
+ for(let i=0;i<5;i++)line(5,.35-i*.04,120+i*8,196-i*17,224,176-i*19,328-i*8,196-i*17);line(8,.45,216,214,224,250,220,300);line(8,.45,232,214,224,250,228,300);
+ for(const s of[-1,1]){const x=224+s*98;for(let i=0;i<4;i++)line(6-i,.5-i*.09,x-62,292+i*13,x,326+i*13,x+62,288+i*13);line(9,.5,224+s*44,322,224+s*92,360,224+s*104,420);
+  if(kind=='blind'){blob(x,262,60,40,.75);g.strokeStyle='#160505';g.lineWidth=9;g.beginPath();g.moveTo(x-40,260);g.quadraticCurveTo(x,276,x+40,258);g.stroke();g.lineWidth=5;for(let i=-3;i<4;i++){g.beginPath();g.moveTo(x+i*12-4,243);g.lineTo(x+i*12+5,286);g.stroke()}}
+  else if(kind=='eyes'){blob(x,254,74,66,.95);blob(x,258,58,54,1);blob(x,258,50,48,1);for(let i=0;i<6;i++){const q=x-34+i*14,l=26+(i*53%74);const w=g.createLinearGradient(0,290,0,300+l);w.addColorStop(0,'#1a0202');w.addColorStop(1,'rgba(90,4,3,0)');g.strokeStyle=w;g.lineWidth=8-(i%3)*2;g.beginPath();g.moveTo(q,288);g.lineTo(q+(i%2?3:-3),300+l);g.stroke()}}
+  blob(224+s*27,316,12,14,1)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return beastFaces[kind]=t}
 // parts as plain numbers, so a whole monster can become one single mesh
 const beastParts={};
@@ -110,7 +119,7 @@ class Beast{constructor(b,o){this.b=b;this.o=o;this.ix={};b.forEach((q,i)=>this.
 const clawTooth=lit(new T.MeshStandardMaterial({color:0xcbbd8e,roughness:.3}),{key:'thing',noDirt:1}),gum=lit(new T.MeshStandardMaterial({color:0x070102,roughness:.25}),{key:'thing',noDirt:1});
 // glowing pupils and a mouth full of teeth. Returns the function that opens the mouth
 function beastMug(bone,p,k,o){const g=new T.Group();g.position.copy(p);g.scale.setScalar(k);bone.add(g);
- if(o.eye!==0){const em=eyeM(o.glow||new T.Color(2.4,2.1,1.6)),L=o.many?[[.047,.019,.114,.013],[.026,.047,.113,.009],[.072,.045,.1,.009],[.046,.071,.098,.007]]:[[.0472,.017,.1175,Math.min(.0165,.0085+(o.pupil||.07)*.06)]];for(const s of[-1,1])for(const[x,y,z,r]of L){const e=new T.Mesh(new T.SphereGeometry(r,12,10),em);e.position.set(s*x,y,z);g.add(e)}}
+ if(o.eye!==0){const em=eyeM(o.glow||new T.Color(2.4,2.1,1.6)),L=o.many?[[.047,.019,.114,.013],[.026,.047,.113,.009],[.072,.045,.1,.009],[.046,.071,.098,.007]]:[[.0472,.017,.1175,o.pin||.0078]];for(const s of[-1,1])for(const[x,y,z,r]of L){const e=new T.Mesh(new T.SphereGeometry(r,12,10),em);e.position.set(s*x,y,z);g.add(e)}}
  const W=.056*(o.wide||1),m=new T.Group();m.position.set(0,-.068,.128);m.rotation.x=.12;g.add(m);const hole=new T.Mesh(new T.SphereGeometry(1,24,14),gum);m.add(hole);const n=o.teeth||9,tl=.018*(o.tooth||.3)/.3,row=dn=>{const G=[];for(let i=0;i<n;i++){const q=(i-(n-1)/2)/((n-1)/2),f=Math.abs(Math.abs(q)-.6)<.15?1.55:1,c=new T.ConeGeometry(.0058,tl*f*(dn?1:.85),6);if(dn)c.rotateX(Math.PI);c.rotateZ((dn?1:-1)*q*.16);c.translate(q*W*.86,0,.0125-q*q*.012);G.push(c)}const t=new T.Mesh(mergeGeometries(G),clawTooth);m.add(t);return t},up=row(true),lo=row(false);
  return a=>{const h=.011+Math.min(.62,Math.max(0,a))*.075;hole.scale.set(W,h,.0125);up.position.y=h*.82-tl*.32;lo.position.y=-h*.82+tl*.3;m.position.y=-.066-h*.35}}
 // b: bones, o: the recipe
@@ -125,20 +134,34 @@ function monkey(b,o){const M=new Beast(b,o),A=n=>M.at(n),{hy,by,hd,hz=.12,hr,sw,
  const r=M.done(),mug=[];if(!o.noHead){mug.push(beastMug(r.B.head,V(0,hr*.35,hz*.2),K,o));if(two)mug.push(beastMug(r.B.neck,two.clone().sub(A('neck')),K*.86,o))}r.K=K;r.jaw=a=>mug.forEach(f=>f(a));r.jaw(.07);return r}
 const RECIPE={
  // two heads on one body, so it sees almost everything
- double:()=>({legs:1,hy:.72,by:1.12,hd:1.52,hz:.24,back:-.24,hr:.18,sw:.36,tr:.27,ar:.088,lw:.16,lr:.085,out:.12,two:-.42,teeth:11,tooth:.44,wide:1.2,claw:1.4,c:0x8a2f3a,face:0xd8a890,full:2,gore:.5,glow:new T.Color(2.8,1.2,.6)}),
+ double:()=>({legs:1,hy:.72,by:1.12,hd:1.52,hz:.24,back:-.24,hr:.18,sw:.36,tr:.27,ar:.088,lw:.16,lr:.085,out:.12,two:-.42,teeth:11,tooth:.44,wide:1.25,claw:1.6,c:0x6e6a68,face:0x8a6a60,full:2,gore:.72,glow:new T.Color(3,.5,.25)}),
  // huge and blind. It hears everything
- howler:()=>({hy:.8,by:1.3,hd:1.66,hz:.42,back:-.4,hr:.25,sw:.56,tr:.42,ar:.15,out:.18,eye:0,teeth:15,tooth:.55,wide:1.6,claw:1.5,ear:1.6,c:0x3a2f3c,face:0x9a6a66,full:1.6,gore:.3}),
+ howler:()=>({hy:.8,by:1.3,hd:1.66,hz:.42,back:-.4,hr:.25,sw:.56,tr:.42,ar:.15,out:.18,eye:0,teeth:15,tooth:.55,wide:1.6,claw:1.5,ear:1.6,c:0x2c2a2c,face:0x6a4a46,full:1.6,gore:.6}),
  // small, too many eyes, fits in vents, hates light
- nibbles:()=>({legs:1,hy:.22,by:.34,hd:.56,hz:.07,hr:.115,sw:.11,tr:.095,ar:.034,out:.06,lw:.055,lr:.034,many:1,ear:1.5,tooth:.34,teeth:9,claw:1.5,c:0x7a4ad0,face:0xc0a0d8,twitch:1,full:2,gore:.2,glow:new T.Color(2.2,.7,2.8)}),
+ nibbles:()=>({legs:1,hy:.22,by:.34,hd:.56,hz:.07,hr:.115,sw:.11,tr:.095,ar:.034,out:.06,lw:.055,lr:.034,many:1,ear:1.5,tooth:.34,teeth:9,claw:1.5,c:0x5a4a74,face:0x8a7088,twitch:1,full:2,gore:.55,glow:new T.Color(2.2,.7,2.8)}),
  // white as stone. Only moves when nobody looks
- marble:()=>({legs:1,up:1,hy:.98,by:1.5,hd:1.98,hz:.1,hr:.18,sw:.3,tr:.2,ar:.066,arm:1.0,claw:1.5,lw:.13,lr:.075,out:.12,c:0xa9a59c,face:0xa39e94,tooth:.36,wide:1.3,full:1.5,gore:.12,glow:new T.Color(2.6,.25,.15)}),
+ marble:()=>({legs:1,up:1,hy:.98,by:1.5,hd:1.98,hz:.1,hr:.18,sw:.3,tr:.2,ar:.066,arm:1.0,claw:1.5,lw:.13,lr:.075,out:.12,c:0xa9a59c,face:0xa39e94,tooth:.36,wide:1.3,full:1.5,gore:.34,glow:new T.Color(2.6,.25,.15)}),
  // tall, in an old orange guard vest. Never hurries, always knows
- warden:()=>({legs:1,up:1,hy:1.3,by:2,hd:2.56,hz:.16,hr:.16,sw:.27,tr:.19,ar:.056,arm:1.38,claw:1.8,lw:.12,lr:.062,out:.14,c:0x2c323c,face:0x707a84,vest:0xd8641a,tooth:.4,sway:.1,full:1.5,gore:.25,glow:new T.Color(.6,2.2,2.8)}),
+ warden:()=>({legs:1,up:1,hy:1.3,by:2,hd:2.56,hz:.16,hr:.16,sw:.27,tr:.19,ar:.056,arm:1.38,claw:1.8,lw:.12,lr:.062,out:.14,c:0x30343a,face:0x5a5e62,vest:0xa8481a,tooth:.4,sway:.1,full:1.5,gore:.5,glow:new T.Color(3,2.6,1.6)}),
  // swims in the flooded hall
- undertow:()=>({hy:.34,by:.56,hd:.74,hz:.5,back:-.5,hr:.21,sw:.36,tr:.26,ar:.1,out:.26,teeth:15,tooth:.6,wide:1.5,claw:1.9,c:0x1d4a58,c2:0x7ad0c0,spot:.28,face:0x5a8a88,rough:.18,full:1.2,gore:.05,glow:new T.Color(.5,2.8,2.2)}),
+ undertow:()=>({hy:.34,by:.56,hd:.74,hz:.5,back:-.5,hr:.21,sw:.36,tr:.26,ar:.1,out:.26,teeth:15,tooth:.6,wide:1.5,claw:1.9,c:0x1d4a58,c2:0x7ad0c0,spot:.28,face:0x4a6a66,rough:.24,full:1.2,gore:.42,glow:new T.Color(.5,2.8,2.2)}),
  // striped sprinter from the Deep
- gnaw:()=>({legs:1,hy:.62,by:.86,hd:1.14,hz:.36,back:-.42,hr:.175,sw:.28,tr:.21,ar:.075,lw:.14,lr:.078,out:.08,teeth:17,tooth:.55,wide:1.7,claw:1.6,c:0xd8a13a,c2:0x3a1408,band:24,face:0xe0c0a0,full:2.2,gore:.6,glow:new T.Color(2.8,2,.4)})};
-export function makeCreature(kind){return brute(RECIPE[kind]())}
+ gnaw:()=>({legs:1,hy:.62,by:.86,hd:1.14,hz:.36,back:-.42,hr:.175,sw:.28,tr:.21,ar:.075,lw:.14,lr:.078,out:.08,teeth:17,tooth:.55,wide:1.7,claw:1.6,c:0x9a6a34,c2:0x1c0d08,band:24,face:0x8a6a54,full:2.2,gore:.78,glow:new T.Color(2.8,2,.4)})};
+const steel=(c,r=.45)=>lit(new T.MeshStandardMaterial({color:c,roughness:r,metalness:.55}),{key:'thing',noDirt:1});
+const bit=(p,g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);p.add(o);return o};
+// links hanging from a bone. Returns the last one
+function chain(p,n,x,y,z,m,s=.035){let o;const g=new T.TorusGeometry(s,s*.3,6,12).scale(.7,1.15,1);for(let i=0;i<n;i++)o=bit(p,g,m,x,y-i*s*1.75,z,0,i%2?Math.PI/2:0,0);return o}
+const cuff=(b,r,m,y=0)=>bit(b,new T.CylinderGeometry(r,r,r*.9,16,1),m,0,y,0);
+// what each one carries or has bolted on
+const GEAR={
+ double(c){const r=steel(0x4a2a1c,.7),i=steel(0x767c80);bit(c.B.chest,new T.TorusGeometry(.3,.03,8,24),r,0,.02,0,1.45);for(let k=0;k<9;k++){const a=k*.7;bit(c.B.chest,new T.ConeGeometry(.018,.09,6),i,Math.cos(a)*.33,.03,Math.sin(a)*.33,Math.PI/2*Math.sin(a),0,-Math.PI/2*Math.cos(a))}},
+ howler(c){const m=steel(0x3a3634,.6),r=steel(0x5a2c18,.75);for(const n of['L','R']){cuff(c.B['hand'+n],.2,r,.16);chain(c.B['hand'+n],n=='L'?3:4,n=='L'?-.2:.2,.14,.04,m,.045)}bit(c.B.neck,new T.TorusGeometry(.25,.045,8,24),r,0,.02,.02,1.3);chain(c.B.neck,6,0,-.03,.29,m,.05)},
+ marble(c){const m=steel(0x15100e,.9);for(const[a,x,y,z,l,rz]of[['chest',.05,.1,.205,.34,.5],['chest',-.08,-.12,.2,.26,-.7],['chest',.02,-.3,.19,.22,.3]])for(let i=0;i<4;i++)bit(c.B[a],new T.BoxGeometry(.012,l/3.4,.02),m,x+(i%2?.018:-.018),y+(i-1.5)*l/4,z,0,0,rz*(i%2?1:-1))},
+ warden(c){const m=steel(0x5b5f62),r=steel(0x5e2412,.6),h=new T.Group();h.position.set(.0,-.1,.03);c.B.handR.add(h);chain(h,7,0,0,0,m,.036);const k=bit(h,new T.TorusGeometry(.1,.017,8,20,4),r,0,-.56,0,0,0,2.6);bit(k,new T.ConeGeometry(.019,.09,8),r,.1,-.03,0,0,0,Math.PI);cuff(c.B.handR,.07,r,.05);const L=new T.Group();L.position.set(0,-.2,.03);c.B.handL.add(L);bit(L,new T.CylinderGeometry(.055,.055,.14,10),new T.MeshBasicMaterial({color:new T.Color(2.6,1.3,.35)}),0,-.1,0);for(const y of[-.01,-.19])bit(L,new T.CylinderGeometry(.075,.08,.04,10),r,0,y,0);for(let i=0;i<4;i++)bit(L,new T.CylinderGeometry(.006,.006,.18,5),m,Math.cos(i*1.571)*.07,-.1,Math.sin(i*1.571)*.07);bit(L,new T.TorusGeometry(.05,.007,6,14),m,0,.05,0);const q=new T.Quaternion(),u=new T.Euler(),hang=(o,a,b)=>{o.parent.getWorldQuaternion(q);o.quaternion.copy(q.invert()).multiply(q.clone().setFromEuler(u.set(a,0,b)))};return t=>{hang(h,.22*Math.sin(t*2.1),.16*Math.sin(t*1.6));hang(L,.14*Math.sin(t*2.4),.1*Math.sin(t*1.9))}},
+ undertow(c){const m=steel(0x2e4a2a,.5);for(let i=0;i<9;i++){const a=i*.7-2.6;bit(c.B.chest,new T.BoxGeometry(.035,.3+(i%3)*.12,.012),m,Math.sin(a)*.27,.08,Math.cos(a)*.24,.25*Math.cos(a),a,.2*Math.sin(i))}},
+ // a saw blade where one hand used to be useful
+ gnaw(c){const m=steel(0x8d8f8e,.3),r=steel(0x5a1a0e,.55),h=new T.Group();h.position.set(.13,.17,.06);c.B.handR.add(h);const s=new T.Shape(),N=22;for(let i=0;i<N*2;i++){const a=i*Math.PI/N+(i%2?.09:0),q=i%2?.225:.185;i?s.lineTo(Math.cos(a)*q,Math.sin(a)*q):s.moveTo(Math.cos(a)*q,Math.sin(a)*q)}const g=new T.ExtrudeGeometry(s,{depth:.01,bevelEnabled:false});g.translate(0,0,-.005);g.rotateY(Math.PI/2);const d=bit(h,g,m);for(let i=0;i<5;i++)bit(d,new T.BoxGeometry(.014,.05+.02*(i%3),.1),r,0,Math.cos(i*1.26)*.15,Math.sin(i*1.26)*.15,-i*1.26);bit(h,new T.CylinderGeometry(.06,.06,.16,14),r,-.05,0,0,0,0,Math.PI/2);bit(h,new T.BoxGeometry(.05,.05,.34),steel(0x2a2c2e),-.1,.04,-.1,.35);let q=0,o=0;return(t,mad)=>{q+=Math.min(.1,Math.max(0,t-o))*(mad?26:5);o=t;d.rotation.x=q}}};
+export function makeCreature(kind){const c=brute(RECIPE[kind]()),f=GEAR[kind]?.(c);if(f){const a=c.animate;c.animate=(p,sp,t,mad,fr,...r)=>{a(p,sp,t,mad,fr,...r);if(!fr)f(t,mad)}}return c}
 
 // plain, unskinned material and geometry for loose pieces
 const bare=new T.Color();export const pieceMat=c=>{const m=chimpMat();m.color.copy(bare.set(c));m.userData.fur=[];return m};
