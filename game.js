@@ -2,7 +2,7 @@ import * as T from 'three';
 import {loadPack,got} from './pack.js';
 import {buildLevel,topAt,MAP,ZONES,zoneAt,SAFE,cellAt,COLS,ROWS,C,H,ROOMS} from './level.js';
 import {makeMaterials,U} from './materials.js';
-import {makeCreature,makeHand,makeForearm,makeApe} from './creatures.js';
+import {makeCreature,makeHand,makeForearm,makeApe,chimpReady} from './creatures.js';
 import {Sound} from './sound.js';
 import {makePost} from './post.js';
 import {Computer,rgb} from './computer.js';
@@ -34,7 +34,7 @@ const scene=new T.Scene();scene.background=new T.Color(0x0b1012);scene.fog=new T
 const cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.04,70),rig=new T.Group();rig.add(cam);scene.add(rig);
 let ratio=Math.min(devicePixelRatio,1.5);
 
-await step('Opening the shutters…',12);await Promise.all([loadPack(),Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
+await step('Opening the shutters…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
 await step('Stacking crates…',40);const level=buildLevel(scene,mats);
 await step('Waking them up…',58);
 // lvl: what it takes to play as them in BTM. eye, speed, reach: how they feel to play
@@ -77,7 +77,7 @@ const HIDE={drift:[4,5,5],half:[6,5,4],twin:[5,3,2],weaver:[1,1,1],orderly:[7,7,
 function dress(){const mk=booted&&look3()?KIND().kind:0,c=rgb(mk?HIDE[mk]:self.rgb),furry=!mk||mk=='subject'||mk=='weaver';for(const h of hands)for(const o of[h.h.group,h.f]){let n=0;o.traverse(m=>{if(m.isSkinnedMesh){if(n++)m.visible=furry&&(!lite||n%2)}})}dressed=mk;if(!mk&&booted&&mods.gold)c.copy(GOLD);for(const h of hands)for(const o of[h.h.group,h.f])o.traverse(m=>{if(m.isSkinnedMesh)m.material.color.copy(c)});for(const h of hands)wearing(h.h.group,mk?[]:[booted?worn()[2]:self.wear[2]]);store('s9rgb',self.rgb.join(''));store('s9name',self.name)}
 const pc0=new Computer(scene,mats,52,60.1,self,()=>{if(foul(self.name)){self.name='';snd.no();say('That name is not allowed here.',4)}dress()},()=>{snd.click()},c=>joinCode(c),()=>friendList(),pid);level.col(50.95,53.05,0,.43,60,61.2);level.col(51.4,52.6,.4,1.5,60,60.6);
 chair(scene,52.15,62.1,.25);level.col(51.88,52.42,0,.43,61.86,62.34);level.col(51.95,52.5,.4,.95,62.3,62.42);level.sign('COMPUTER',1.3,.28,52,2.05,60.04,0,{bg:'#1f8f5b',fg:'#fff',fs:80});
-credits(scene,U.time,34.3,2.4,60.1,0,[['Purplefish - Main Owner',0],['RandomBisuitGT - W Friend/Mod',1],['FlexoFrogVR',3],['Blank',2],['Blank',2],['Blank',2]]);
+credits(scene,U.time,34.3,2.4,60.1,0,[['Purplefish - Main Owner',0],['RandomBisuitGT - W Friend/Mod',1],['FlexoFrogVR - Player Model',3],['Blank',2],['Blank',2],['Blank',2]]);
 
 // ---------- headlamp and dust ----------
 const lamp=new T.SpotLight(0xffecd0,0,30,.62,.6,.75);

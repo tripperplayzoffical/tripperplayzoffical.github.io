@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {lit} from './materials.js';
 import {got,keepRaw} from './pack.js';
+import {PARTS as CP,HAND,TIP,FUR,FACE} from './chimp.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 // prim: [bone, ax,ay,az, bx,by,bz, ra,rb, blend, (1 = carve)]
 const kept=new Map(),hs=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)};
@@ -102,30 +103,21 @@ function tvHead(m){const g=new T.Group();g.position.set(0,.09,.05);m.B.head.add(
  m.animate=(p,sp,t,mad)=>{an(p,sp,t,mad);if(t-last<.07&&t>=last)return;last=t;const bad=mad>=1;['#c9c9c9','#c9c02e','#2ec0c0','#2ec02e','#c02ec0','#c02e2e','#2e2ec0'].forEach((c,i)=>{x.fillStyle=bad?['#3a0000','#7a0500'][i%2]:c;x.fillRect(i*18.3,0,19,128)});x.fillStyle='#000';const j=()=>(Math.random()-.5)*(bad?9:2);x.beginPath();x.arc(40+j(),46+j(),bad?14:9,0,7);x.arc(88+j(),46+j(),bad?14:9,0,7);x.fill();x.lineWidth=7;x.beginPath();x.moveTo(22,78+j());for(let i=1;i<9;i++)x.lineTo(22+i*10.5,bad?(i%2?72:102)+j():80+Math.sin(i/8*3.14)*22+j());x.stroke();for(let i=0;i<70;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.35})`;x.fillRect(Math.random()*128,Math.random()*128,Math.random()*30,1.5)}tx.needsUpdate=true};return m}
 
 // plain, unskinned material and geometry for loose pieces
-const bare=new T.Color();export const pieceMat=c=>{const m=plain();m.color.copy(bare.set(c));m.userData.fur=[];return m};
+const bare=new T.Color();export const pieceMat=c=>{const m=chimpMat();m.color.copy(bare.set(c));m.userData.fur=[];return m};
 export function clip(geo,keep){const p=geo.attributes.position,ix=geo.index.array,o=[];for(let i=0;i<ix.length;i+=3){const y=(p.getY(ix[i])+p.getY(ix[i+1])+p.getY(ix[i+2]))/3;if(keep(y,(p.getX(ix[i])+p.getX(ix[i+1])+p.getX(ix[i+2]))/3))o.push(ix[i],ix[i+1],ix[i+2])}const g=geo.clone();g.setIndex(o);return g}
-export function makeHand(opt={}){sculpt.tag='hand5'+opt.fur+(opt.n&&opt.n<8?'c':'');
- const b=[['palm',-1,0,0,.02]],pr=[[0,-.03,0,-.005,.028,0,-.002,.021,.021,.02],[0,-.03,0,-.045,.028,0,-.045,.019,.018,.02],[0,0,.002,.03,0,.004,.09,.032,.036,.025],[0,.034,-.004,.02,.028,-.008,-.02,.0185,.0155,.02],[0,-.026,-.016,-.032,.02,-.016,-.032,.0125,.0125,.012],[0,-.026,-.014,.02,-.022,-.015,-.01,.016,.014,.014]],skinC=new T.Color(0x2b211d),nail=new T.Color(0x0f0b0a),pad=new T.Color(0x3d2e29),furC=new T.Color(opt.fur??0x24170f);if(opt.fur)skinC.set(0x5a4c46);
- for(let i=0;i<2;i++){const x=-.021+i*.037,L=[.04,.039][i],o=b.length,sp=(i-.5)*.14;let px=x,pz=-.056,p=0;for(let j=0;j<3;j++){const l=L*[1,.75,.6][j],r=[.0195,.0178,.0162][j],nx=px+sp*l,nz=pz-l;b.push(['f'+i+j,p,px,.002,pz]);p=b.length-1;pr.push([p,px,.002,pz,nx,.001,nz,r,r*.92,.007],[p,px,.0055,pz,px,.0055,pz,r*1.1,r*1.1,.006],[p,(px+nx)/2,-.006,(pz+nz)/2,(px+nx)/2,-.006,(pz+nz)/2,r*.84,r*.84,.007]);px=nx;pz=nz}}
- {const o=b.length;b.push(['t0',0,.036,-.006,.012],['t1',o,.062,-.012,-.018]);pr.push([o,.036,-.006,.012,.062,-.012,-.018,.0195,.0172,.012],[o+1,.062,-.012,-.018,.074,-.013,-.05,.0165,.0145,.008])}
- const g=sculpt(pr,opt.n&&opt.n<8?.0072:.0045,(x,y,z,c,bn,o,ny)=>{o.c.setRGB(1,1,1);if(ny<-.4)o.c.setRGB(.55,.53,.52);if(ny>.35&&bn&&((bn-1)%3==2&&bn<7&&z<-.118||bn==8&&z<-.05))o.c.setRGB(.2,.19,.19);o.fur=0});
- const r=build(b,g,plain()),B=r.B;
- return{group:r.group,tip:v=>B.f12.localToWorld(v.set(0,0,-.03)),curl(i,m,t){for(let f=0;f<2;f++){const c=f==1?i:m;B['f'+f+0].rotation.x=-c*1.15-.06;B['f'+f+1].rotation.x=-c*1.45-.08;B['f'+f+2].rotation.x=-c*.95-.06}B.t0.rotation.set(-t*.5,t*.7,0);B.t1.rotation.y=t*.8}}}
-export function makeForearm(opt={}){sculpt.tag='arm5'+opt.fur+(opt.upper?'u':'')+(opt.n&&opt.n<8?'c':'');const c=new T.Color(opt.fur??0x24170f),d=c.clone().multiplyScalar(.72),g=sculpt(opt.upper?[[0,0,0,-.02,0,0,.12,.05,.058,.04],[0,0,.016,.06,0,.018,.22,.05,.056,.05],[0,0,-.02,.08,0,-.016,.24,.046,.05,.05],[0,0,0,.22,0,0,.36,.062,.078,.05]]:[[0,0,0,-.03,0,0,.1,.0375,.05,.03],[0,0,0,.1,0,-.008,.24,.056,.066,.05],[0,0,-.008,.24,0,-.006,.36,.064,.05,.05],[0,0,-.03,.3,0,-.034,.36,.036,.03,.04]],opt.n&&opt.n<8?.0145:.0105,(x,y,z,k,b,o)=>{o.c.setRGB(1,1,1);o.fur=0});return build([['a',-1,0,0,0]],g,plain()).group}
+// ---------- the player: FlexoFrogVR's Chaotic Chimps model (see chimp.js) ----------
+const chimpT=[FUR,FACE].map((u,i)=>{const im=new Image(),t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.ready=new Promise(r=>{im.onload=()=>{t.needsUpdate=true;r()};im.onerror=r});im.src=u;return t});
+export const chimpReady=Promise.all(chimpT.map(t=>t.ready));
+const cgeo={},raw=(s,Ty)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);return new Ty(u.buffer)};
+function chimpGeo(k){if(cgeo[k])return cgeo[k];const d=CP[k],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(raw(d.p,Float32Array),3));g.setAttribute('normal',new T.BufferAttribute(raw(d.n,Int8Array),3,true));g.setAttribute('uv',new T.BufferAttribute(raw(d.u,Float32Array),2));g.setAttribute('kind',new T.BufferAttribute(raw(d.k,Uint8Array),1));g.setAttribute('skinIndex',new T.BufferAttribute(raw(d.s,Uint8Array),4));g.setAttribute('skinWeight',new T.BufferAttribute(raw(d.w,Uint8Array),4,true));g.setIndex(new T.BufferAttribute(raw(d.i,Uint16Array),1));return cgeo[k]=g}
+// kind: 0 smooth belly, 1 fur, 2 face. The face picture is see-through where the eyes and mouth are, and those keep their own colours
+function chimpMat(){return lit(new T.MeshStandardMaterial({map:chimpT[0],roughness:.8,metalness:0}),{key:'chimp',noDirt:1,uniforms:{faceT:{value:chimpT[1]}},vHead:'attribute float kind;varying float vK;',vBody:'vK=kind;',fHead:'varying float vK;uniform sampler2D faceT;',fColor:`{vec3 a=texture2D(map,vMapUv).rgb;vec4 b=texture2D(faceT,vMapUv);diffuseColor.rgb=vK<.5?mix(diffuse,vec3(.8),.22)*.72:vK<1.5?a*diffuse:b.rgb*mix(vec3(1.),diffuse,b.a);diffuseColor.a=1.;}`})}
+export function makeHand(){const b=HAND.map(([n,...p],i)=>[n,[-1,0,1,2,0,4,5,0,7][i],...p]),r=build(b,chimpGeo('hand'),chimpMat()),B=r.B;r.group.userData.fit={2:[0,0,.012]};
+ return{group:r.group,tip:v=>B.f12.localToWorld(v.set(0,0,TIP)),curl(i,m,t){for(let f=0;f<2;f++){const c=f==1?i:m;B['f'+f+0].rotation.x=-c*.62;B['f'+f+1].rotation.x=-c*1.35;B['f'+f+2].rotation.x=-c*1.45}B.t0.rotation.set(-t*.35,t*.45,0);B.t1.rotation.set(-t*.3,t*.95,0)}}}
+export function makeForearm(opt={}){return build([['a',-1,0,0,0]],chimpGeo(opt.upper?'upper':'fore'),chimpMat()).group}
 
-
-// Player body: our own lab ape. Smooth, no fur, no legs. Round head with a tuft, big eyes, light muzzle and belly.
-// Origin at the eyes, facing -z. Colors here are multiplied by the player's own color.
-export function makeApe(opt={}){sculpt.tag='ape5';const S=[-1,1],b=[['body',-1,0,-.16,.07],['head',0,0,-.07,.05]],own=new T.Color(1,1,1),light=new T.Color(1.55,1.5,1.42),shade=new T.Color(.62,.6,.62),dk=new T.Color(.05,.05,.06);
- const pr=[[0,-.07,-.2,.06,.07,-.2,.06,.115,.115,.07],[0,0,-.24,.055,0,-.37,.06,.135,.12,.08],[0,0,-.37,.06,0,-.43,.06,.115,.085,.06],[0,0,-.14,.07,0,-.05,.055,.08,.08,.05],
-  [1,0,.045,.055,0,.06,.06,.122,.118,.04],[1,-.022,-.038,-.05,.022,-.038,-.05,.052,.052,.03],[1,0,.17,.05,0,.205,.02,.026,.018,.02],[1,-.02,.168,.055,-.038,.2,.035,.018,.011,.012],[1,.02,.168,.055,.038,.2,.035,.018,.011,.012],
-  [1,-.034,-.052,-.12,.034,-.052,-.12,.0052,.0052,.006,1],[1,-.011,-.018,-.118,-.01,-.017,-.096,.006,.006,.004,1],[1,.011,-.018,-.118,.01,-.017,-.096,.006,.006,.004,1]];
- S.forEach(s=>{const a=(...q)=>pr.push(q);a(0,s*.15,-.175,.06,s*.2,-.2,.065,.086,.078,.06);a(1,s*.118,.05,.06,s*.152,.075,.062,.03,.036,.014);a(1,s*.166,.078,.036,s*.155,.075,.056,.02,.018,.008,1);a(1,s*.042,.014,-.125,s*.042,.014,-.055,.031,.029,.008,1)});
- const g=sculpt(pr,.0092,(x,y,z,c,bn,o)=>{const ax=Math.abs(x);o.c.copy(own);if(bn==1&&z<-.035&&y<.012&&ax<.085)o.c.copy(light);if(ax>.146&&bn==1&&z<.05)o.c.copy(light);if(bn==0){if(z<.02&&Math.hypot(ax/.085,(y+.33)/.12)<1)o.c.copy(light);}if(y<-.43)o.c.lerp(shade,.6);o.c.lerp(dk,Math.min(1,c)*.9);o.fur=0});
- const r=build(b,g,plain()),wh=new T.MeshStandardMaterial({color:0xf4f1ea,roughness:.12,emissive:0xf4f1ea,emissiveIntensity:.12}),ir=new T.MeshStandardMaterial({color:0x101214,roughness:.05}),gl=eyeM(0xffffff),lidM=plain();lidM.vertexColors=false;lidM.userData.lid=1;lidM.key='lid';const lids=[];
- for(const s of S){const p=new T.Group();p.position.set(s*.042,.084,-.108);r.B.head.add(p);const e=new T.Group(),w=new T.Mesh(new T.SphereGeometry(.0275,20,14),wh),i=new T.Mesh(new T.SphereGeometry(.0165,16,12),ir),h=new T.Mesh(new T.SphereGeometry(.0038,8,6),gl),u=new T.Mesh(new T.SphereGeometry(.0292,18,8,0,6.2832,0,1.5708),lidM);i.position.set(-s*.002,0,-.0142);h.position.set(.0065,.0075,-.0275);u.rotation.x=.35;e.add(w,i,h);p.add(e,u);lids.push(u);p.userData.eye=1}
- let next=1+Math.random()*3;const B=r.B,live=t=>{if(t>next+.16)next=t+1.6+Math.random()*4;const q=t>next?Math.sin((t-next)/.16*Math.PI):0;for(const l of lids)l.rotation.x=.35-q*1.7};
- return{group:r.group,head:B.head,body:B.body,live}}
+// Origin at the eyes, facing -z. Hats and faces were made for a rounder head, so "fit" nudges them into place
+export function makeApe(){const r=build([['body',-1,0,-.16,.055],['head',0,0,-.07,.05]],chimpGeo('ape'),chimpMat()),B=r.B;B.head.userData.fit={0:[0,-.058,0],1:[0,-.012,.024]};return{group:r.group,head:B.head,body:B.body,live(){}}}
 // The Weaver: a monkey from the waist up, a spider from the waist down
 export function makeWeaver(few){sculpt.tag='weaver';const S=[-1,1],sin=Math.sin,cos=Math.cos,b=[['hip',-1,0,.78,-.12],['spine',0,0,.95,.02],['chest',1,0,1.2,.1],['neck',2,0,1.42,.2],['head',3,0,1.5,.3],['jaw',4,0,1.44,.34],['sac',0,0,.84,-.36]];
  const pr=[[0,0,.78,-.22,0,.8,.06,.17,.15,.08],[1,0,.92,.02,0,1.1,.07,.13,.15,.08],[2,-.09,1.24,.13,.09,1.24,.13,.145,.145,.07],[2,-.2,1.33,.09,.2,1.33,.09,.095,.095,.08],[3,0,1.36,.12,0,1.47,.24,.09,.08,.06],[4,0,1.56,.27,0,1.6,.25,.112,.1,.05],[4,-.05,1.58,.36,.05,1.58,.36,.028,.028,.025],[4,-.02,1.5,.37,.02,1.5,.37,.05,.05,.04],[5,-.03,1.445,.35,.03,1.445,.37,.032,.032,.025],
