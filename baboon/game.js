@@ -1,6 +1,7 @@
 // Baboon Bunker: run, climb and hide from the things in the bunker. Alone or with friends, in a browser or in VR.
 import * as T from 'three';
 import {loadPack,got} from './pack.js';
+import {staffPanel,staffTable} from './staffroom.js';
 import {buildLevel,topAt,MAP,ZONES,zoneAt,SAFE,cellAt,COLS,ROWS,C,H,ROOMS} from './level.js';
 import {makeMaterials,U} from './materials.js';
 import {makeCreature,makeHand,makeForearm,chimpReady} from './creatures.js';
@@ -8,7 +9,7 @@ import {Sound} from './sound.js';
 import {makePost} from './post.js';
 import {Computer,rgb} from './computer.js';
 import {Net,Friend,pack} from './coop.js';
-import {Button,Screen,stand,text,ITEMS,mat,wearing,allowed,isStaff,TAGS,tagOf,setRoles,mesh} from './things.js';
+import {Button,Screen,stand,text,ITEMS,mat,wearing,allowed,isStaff,TAGS,tagOf,setRoles,mesh,makeHammer,WEAPONS,axePower} from './things.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,rnd=n=>Math.random()*n;
 // this game keeps its own save next to the other one
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('bb_'+k);localStorage.setItem('bb_'+k,v)}catch(e){return null}};
@@ -34,7 +35,7 @@ const earlySet=window.earlyVR?.then(async s=>{if(!s||booted)return;try{await ren
 const scene=new T.Scene();scene.background=new T.Color(0x0a0c0a);scene.fog=new T.FogExp2(0x121812,.026);
 const cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.04,90),rig=new T.Group();rig.add(cam);scene.add(rig);
 let ratio=Math.min(devicePixelRatio,1.5);
-await step('Unlocking the bunker…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
+await step('Unlocking the bunker…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira'),document.fonts?.load('16px Pixel')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
 await step('Welding the big pipe…',40);const level=buildLevel(scene,mats);
 await step('Waking them up…',58);
 // br: which brain it uses. vo: whose voice
@@ -58,14 +59,14 @@ addEventListener('resize',size);size();
 
 
 // ---------- who you are ----------
-const saved=/^([0-9])([0-9])([0-9])$/.exec(store('s9rgb')||''),self={name:(store('s9name')||'BABOON '+(10+rnd(89)|0)).toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,12),rgb:saved?saved.slice(1).map(Number):[[4,3,1],[5,2,1],[3,3,4],[2,4,2]][rnd(4)|0],gold:0,own:[],wear:[-1,-1,-1],keys:[],friends:[],id:''};
+const mods={};const saved=/^([0-9])([0-9])([0-9])$/.exec(store('s9rgb')||''),self={name:(store('s9name')||'BABOON '+(10+rnd(89)|0)).toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,12),rgb:saved?saved.slice(1).map(Number):[[4,3,1],[5,2,1],[3,3,4],[2,4,2]][rnd(4)|0],gold:0,own:[],wear:[-1,-1,-1],keys:[],friends:[],id:''};
 {let d={};try{d=JSON.parse(store('s9save')||'{"gold":50}')||{}}catch(e){}self.gold=Number.isFinite(d.gold)?clamp(Math.floor(d.gold),0,1e12):0;self.own=Array.isArray(d.own)?[...new Set(d.own.filter(i=>ITEMS[i]&&!ITEMS[i].only))]:[];self.wear=[0,1,2].map(s=>self.own.includes(d.wear?.[s])&&ITEMS[d.wear[s]].s==s?d.wear[s]:-1);self.keys=Array.isArray(d.keys)?d.keys.filter(k=>k=='sewer'||k=='vault'):[];self.friends=Array.isArray(d.friends)?d.friends.slice(0,60):[];
  // the same player ID as in Deadstock on this device, so staff tags carry over
  let other='';try{other=JSON.parse(localStorage.getItem('s9save')||'{}').id||''}catch(e){}self.id=String(d.id||other||Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,8)).slice(0,24)}
 const save=()=>{store('s9save',JSON.stringify({gold:self.gold,own:self.own,wear:self.wear,keys:self.keys,friends:self.friends,id:self.id}));store('s9rgb',self.rgb.join(''));store('s9name',self.name)};const pid=i=>{const t=String(i||'').toUpperCase().replace(/[^A-Z0-9]/g,'').padEnd(8,'0');return t.slice(0,4)+'-'+t.slice(4,8)},fmt=n=>Math.round(n).toLocaleString('en-US');save();
-const dress=()=>{const c=rgb(self.rgb);for(const h of hands)for(const o of[h.h.group,h.f])o.traverse(m=>{if(m.isSkinnedMesh)m.material.color.copy(c)});for(const h of hands)wearing(h.h.group,[self.wear[2]])};
+const GOLDC=new T.Color(1.9,1.25,.3);const dress=()=>{const c=mods.gold?GOLDC:rgb(self.rgb);for(const h of hands)for(const o of[h.h.group,h.f])o.traverse(m=>{if(m.isSkinnedMesh)m.material.color.copy(c)});for(const h of hands)wearing(h.h.group,[self.wear[2]])};
 // stand-ins for things only the other game has, so the shared pieces run as they are
-const mods={},limbs=0,look3=()=>false,KIND=()=>({eye:1.12,boost:1}),fast=()=>time<boost?1.55:1,held=()=>false;let heldBy=null,ogT=0,boost=-1,leap=0;
+const limbs=0,look3=()=>false,KIND=()=>({eye:1.12,boost:1}),fast=()=>time<boost?1.55:1,held=()=>false;let heldBy=null,ogT=0,boost=-1,leap=0;
 
 // ---------- headlamp and dust ----------
 const lamp=new T.SpotLight(0xffecd0,0,30,.62,.6,.75);
@@ -133,7 +134,7 @@ let trip=0,busy=false,note=0;async function joinCode(code){if(busy)return;if(win
  try{await net.go(code,x=>{if(x=='lost'){say('Lost that code. You are back in the open bunker.',5);ready=1;online()}who()})}catch(e){busy=false;ready=1;pc0.tell('Could not join. Try again.');note=time+5;online();return}
  for(const f of pals)if(f.peer)f.free();resetItems();host=true;resetMons();setTimeout(()=>{busy=false;if(id==trip){ready=1;online();if(net.on&&host)say(code?'Bunker '+code+' is open. Tell your friends the code.':'You are in the open bunker.',5)}},2500)}
 function labStatus(){if(busy||time<note)return;const n=net.others().length+1;pc0.tell(!net.base?'Could not connect. Check your internet.':!net.on?'Not connected yet.':(net.code?'In bunker '+net.code:'In the open bunker')+`: ${n} ${n==1?'player':'players'}`)}
-function becomeOwner(){staff=true;const r=roles();if(r&&r.get(self.id)?.why!==4)r.set(self.id,self.name.trim()||'OWNER',4,true).catch(()=>{});paintBoard();labels()}
+function becomeOwner(){staff=true;const r=roles();if(r&&r.get(self.id)?.why!==4)r.set(self.id,self.name.trim()||'OWNER',4,true).catch(()=>{});paintBoard();labels();paintStaff()}
 function begin(){net.leave();host=true;noises=[];scare=savedPos=ride=null;resetMons();mode='play';goHome();fade(0);$('menu').hidden=true;$('bar').hidden=xr()||!started;$('hud').hidden=false;$('touch').hidden=!touch||xr();hud();online()}
 function play(){started=true;$('start').hidden=true;$('bar').hidden=xr();snd.start();say(xr()?'This is the Den. Monsters cannot come in here.':touch?'This is the Den. You are safe in here.':'This is the Den. You are safe in here. Press E to grab things.',6);setTimeout(()=>say('Find the SEWER KEY. Grab a cone: monsters are scared of them.',7),7500)}
 function pause(){if(mode!='play'||xr()||!started)return;mode='pause';pc0.typing=false;$('bar').hidden=true;$('menu').hidden=false;who();$('blurb').textContent='Monsters and friends keep moving while you are in here.'}
@@ -149,11 +150,11 @@ const key={},touch=matchMedia('(pointer:coarse)').matches;
 const lock=()=>{try{const p=ren.domElement.requestPointerLock?.();p?.catch?.(()=>{})}catch(e){}};
 let locked=false;document.addEventListener('pointerlockchange',()=>{const l=!!document.pointerLockElement;if(locked&&!l)pause();locked=l});
 addEventListener('keydown',e=>{if(e.target.matches?.('input,button,summary')&&mode!='play')return;if(mode=='play'&&pc0.typing){if(e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();if(e.key=='Escape'){pc0.typing=false;pc0.draw()}else pc0.type(e);return}key[e.code]=true;if(mode!='play'||!started)return;if(['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.repeat)return;
- if(e.code=='KeyE'){if(pc0.near&&!mine()){pc0.typing=true;for(const k in key)key[k]=false;pc0.draw()}else grabKey()}if(e.code=='KeyG')dropAll();if(e.code=='KeyF')toggleLamp();if(e.code=='KeyQ')useItem();if(e.code=='KeyM'||e.code=='Tab'){drawMap();$('map').hidden=!$('map').hidden}if(e.code=='Escape'&&!locked)pause()});
+ if(e.code=='KeyE'){if(pc0.near&&!mine()){pc0.typing=true;for(const k in key)key[k]=false;pc0.draw()}else grabKey()}if(e.code=='KeyG')dropAll();if(e.code=='KeyB')permaKey();if(e.code=='KeyF')toggleLamp();if(e.code=='KeyQ')useItem();if(e.code=='KeyM'||e.code=='Tab'){drawMap();$('map').hidden=!$('map').hidden}if(e.code=='Escape'&&!locked)pause()});
 addEventListener('keyup',e=>key[e.code]=false);addEventListener('blur',()=>{for(const k in key)key[k]=false});
 const turn=(x,y)=>{P.yaw-=x*.0023;P.pitch=clamp(P.pitch-y*.0023,-1.45,1.45)};
 const stick={id:null,x:0,y:0,ox:0,oy:0};let drag=null;
-const cv=ren.domElement,ray=new T.Raycaster();function clickKey(e){if(xr())return false;const p=locked?new T.Vector2(0,0):new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,cam);const o=ray.ray.origin,d=ray.ray.direction,k=pc0.near&&pc0.aim(o,d);if(k){pc0.press(k.k);return true}let b=null,t=9;for(const x of[...buttons,...screens])if(x.g.visible){const q=x.aim(o,d);if(q<t){t=q;b=x}}if(b){b.press();return true}const i=aimItem(o,d);if(i&&!mine()){take(i,1);return locked||touch}if(mine()&&locked){useItem();return true}return false}
+const cv=ren.domElement,ray=new T.Raycaster();function clickKey(e){if(xr())return false;const p=locked?new T.Vector2(0,0):new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,cam);const o=ray.ray.origin,d=ray.ray.direction,k=pc0.near&&pc0.aim(o,d);if(k){pc0.press(k.k);return true}let b=null,t=9;for(const x of[...buttons,...screens])if(x.g.visible){const q=x.aim(o,d);if(q<t){t=q;b=x}}if(b){b.press();return true}const i=aimItem(o,d);if(hamHeld){hamSwing=1;return locked}if(i&&!mine()){take(i,1);return locked||touch}if(mine()&&locked){useItem();return true}return false}
 addEventListener('pointerdown',()=>snd.start());addEventListener('keydown',()=>snd.start());
 cv.addEventListener('pointerdown',e=>{if(mode!='play'||!started||clickKey(e))return;if(e.pointerType=='mouse'&&!locked)lock();if(e.pointerType!='mouse'&&e.clientX<innerWidth*.45&&stick.id===null)Object.assign(stick,{id:e.pointerId,ox:e.clientX,oy:e.clientY});else drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',e=>{if(mode!='play')return;if(locked)return turn(e.movementX,e.movementY);if(e.pointerId===stick.id){stick.x=clamp((e.clientX-stick.ox)/55,-1,1);stick.y=clamp((e.clientY-stick.oy)/55,-1,1)}else if(drag&&e.pointerId==drag.id){turn((e.clientX-drag.x)*2,(e.clientY-drag.y)*2);drag.x=e.clientX;drag.y=e.clientY}});
@@ -220,7 +221,7 @@ function moveVR(dt){leap-=dt;const rt=Math.max(dt,rawDt);rig.updateMatrixWorld()
  for(const h of hands){if(!h.src){const q=eye().add(V(h.s*.25,-.45,0).applyAxisAngle(V(0,1,0),rig.rotation.y));h.pos.copy(q);h.h.group.position.copy(q);continue}const w=grip(h,eye());if(h.touch){pushOut(w,.05)}h.pos.copy(w);h.h.group.position.copy(w);h.c.getWorldQuaternion(h.h.group.quaternion);
   const gp=h.src.gamepad,b=i=>gp?.buttons[i]?.value||0;{const q=1-Math.exp(-dt*22),on=i=>gp?.buttons[i]?.touched||b(i)>.05,A=b(0)>.05?.34+b(0)*.66:on(0)?.3:.02,G=.08+b(1)*.92,TH=[3,4,5].some(on)?.85:.05+b(1)*.25;h.ca+=(A-h.ca)*q;h.cb+=(G-h.cb)*q;h.cc=(h.cc??.1)+(TH-(h.cc??.1))*q}h.h.curl(h.ca,h.cb,h.cc);
   if(h.src.handedness=='right'){const x=gp?.axes[2]||0;if(Math.abs(x)>.7&&!h.old.x){const p=eye(),a=-Math.sign(x)*Math.PI/4;rig.rotation.y+=a;const d=rig.position.clone().sub(p).applyAxisAngle(V(0,1,0),a);rig.position.copy(p).add(d);h.old.x=1}if(Math.abs(x)<.3)h.old.x=0;
-   const f=b(4)>.5,B=b(5)>.5;if(f&&!h.old.f)toggleLamp();h.old.f=f;if(B&&!h.old.B)toggleLamp();h.old.B=B}else{const y=b(5)>.5,f=b(4)>.5;if(y&&!h.old.y){drawMap(mapCv);mapOn=time+6}h.old.y=y;h.old.f=f}}}
+   const f=b(4)>.5,B=b(5)>.5;if(f&&!h.old.f)toggleLamp();h.old.f=f;if(B&&!h.old.B&&!permaKey())toggleLamp();h.old.B=B}else{const y=b(5)>.5,f=b(4)>.5;if(y&&!h.old.y){drawMap(mapCv);mapOn=time+6}h.old.y=y;h.old.f=f}}}
 function forearms(){const e=eye(),y=Math.atan2(-look.x,-look.z),r=V(Math.cos(y),0,-Math.sin(y));for(const h of hands){const side=xr()?(h.src?.handedness=='left'?-1:1):h.s;const big=xr()?1+(Math.max(1,h.reach||1)-1)*.6:1;if(xr())h.h.group.scale.set(-side*1.15*big,1.15*big,1.15*big);
   const sh=e.clone().addScaledVector(r,side*.2*big);sh.y-=.3*big;const w=V(0,0,.07).applyQuaternion(h.h.group.quaternion).add(h.h.group.position);h.f.position.copy(w);h.f.lookAt(sh);h.f.scale.set(big,big,big>1?Math.max(1,w.distanceTo(sh)/.36):1);{const i=side<0?0:1,gone=limbs>>i&1||limbs>>(2+i)&1;h.f.visible=h.h.group.visible=(mode=='play'||md)&&!scare&&!gone}}}
 
@@ -317,9 +318,38 @@ function labels(){paintShop();paintBoard()}
 // how to play, on the wall
 {{const t=text(2.6,.2,'Player model by FlexoFrogVR',{bg:'#0d1213',fg:'#5dff8a'});t.position.set(69.6,3.0,111.08);scene.add(t);addProp(t,69.6,111.1)}const m=text(5.2,1.3,'1. Find the SEWER KEY in the offices\n2. Ride the SHAFT elevator to the sewers\n3. Find the VAULT KEY and get the gold',{bg:'#10181a',fg:'#e8edda'});m.position.set(68.6,2.1,128.94);m.rotation.y=Math.PI;scene.add(m);addProp(m,68.6,128.9)}
 
-// ---------- things you can pick up. Everyone sees the same ones ----------
+// ---------- staff room, behind a locked door off the Den ----------
 const side=h=>xr()?(h.src?.handedness=='left'?-1:1):h.s;
 
+const doorS=(()=>{const g=new T.Group();g.position.set(50.86,0,127.5);scene.add(g);addProp(g,50.86,127.5);const m=mat(0x3a4249,{metalness:.5,roughness:.4}),y=mat(0xd8a11c);mesh(new T.BoxGeometry(.14,2.7,3),m,g,0,1.35,0);for(const v of[.12,2.58])mesh(new T.BoxGeometry(.17,.1,2.9),y,g,0,v,0);const t=text(2,.5,'STAFF ONLY',{bg:'#7a130c',fg:'#fff'});t.position.set(.08,1.6,0);t.rotation.y=Math.PI/2;g.add(t);const c=level.col(50.75,50.97,0,2.7,126,129);return{g,set(on){g.userData.open=!on;c.off=!on}}})();
+const hams=WEAPONS.map((n,i)=>{const g=makeHammer(i);scene.add(g);return{g,x:37.7+i*1.3}}),HAM=V(39,1.05,127.5);let hammer=hams[0].g,wk=0,perma=false,hamOld=null,hamHeld=null,hamSwing=0,hamCd=0,homeN=0;
+const hamHome=()=>{hamHeld=null;perma=false;axePower(hams[2].g,false);for(const h of hams){h.g.position.set(h.x,1,127.9);h.g.rotation.set(0,0,0)}};hamHome();
+const pushHit=p=>{const o={},q=p.clone();pushOut(q,.3,o);return o.hit};
+async function banThem(fid,n,why){try{await bans().set(fid,n,why,true);snd.play('horn');say(`${n} is banned ${why>9?'for one day':'forever'}.`,5)}catch(e){snd.no();say('To ban, type the owner code at the computer first.',5)}}
+function permaKey(){if(!hamHeld||wk!=2)return false;perma=!perma;axePower(hams[2].g,perma);snd.play(perma?'power':'zap');hamHeld.src?.gamepad?.hapticActuators?.[0]?.pulse?.(perma?1:.3,120);say(perma?'PERMA BAN IS ON. The next player you hit is banned forever.':'Perma ban is off.',4);return true}
+function hammerStep(dt,e){for(const[i,h]of hams.entries())h.g.visible=!crashed&&(hamHeld&&wk==i||(zone==0&&e.distanceTo(HAM)<30));
+ if(!hamHeld)return;hamSwing=Math.max(0,hamSwing-dt*2.6);hammer.position.copy(hamHeld.pos);if(xr())hamHeld.h.group.getWorldQuaternion(hammer.quaternion);else{const a=Math.sin(Math.min(1,(1-hamSwing)*1.6)*Math.PI);hammer.quaternion.setFromEuler(new T.Euler(P.pitch*.6+.75-(hamSwing>0?a*1.15:0),P.yaw+.12,0,'YXZ'))}hammer.updateMatrixWorld(true);
+ hamCd-=dt;const hd=hammer.userData.head,red=hammer.userData.pts.map(p=>hd.localToWorld(p.clone())),old=hamOld||red;hamOld=red;if(hamCd>0||!net.on)return;
+ // every part of the striking end, and the path it took since the last frame, against the head, body and hands
+ for(const f of pals)if(f.peer&&f.g.visible){const top=f.eye.clone();top.y+=.12-f.drop;const low=f.eye.clone();low.y-=f.drop+.5;const ax=low.clone().sub(top),near=p=>{const k=clamp(p.clone().sub(top).dot(ax)/ax.lengthSq(),0,1);let d=p.distanceTo(top.clone().addScaledVector(ax,k))-.2;for(const a of f.arms)d=Math.min(d,p.distanceTo(a.h.group.position)-.09);return d};
+  if(red.some((p,i)=>[0,.33,.66,1].some(k=>near(old[i].clone().lerp(p,k))<.17))){hamCd=2;const n=f.name;if(wk&&isStaff(f.fid)){snd.no();say(`${n} is staff. You can not ban staff.`,4);break}if(wk==2&&!perma){snd.no();say('Perma ban is off. Press B to turn it on.',4);break}
+   snd.splat(f.eye);hamHeld.src?.gamepad?.hapticActuators?.[0]?.pulse?.(1,150);if(!wk)net.kick(f.peer).then(()=>say(`${n} was kicked.`,4),()=>say('To kick, type the owner code on the CODE tab first.',4));else{banThem(f.fid,n,wk==1?13:3);if(wk==2)permaKey()}break}}}
+
+function equipHammer(k){if(!staff){snd.no();return}const same=hamHeld&&wk==k;hamHome();if(!same){dropAll();wk=k;hammer=hams[k].g;hamOld=null;hamHeld=hands.find(h=>side(h)>0)||hands[1];say(k==0?'Hit someone with the big end to kick them.':k==1?'Hit someone to ban them for one day.':'Press B to turn on perma ban, then hit someone.',5)}snd.click();paintStaff()}
+const TELL={fly:[xr()?'Flying. Left stick up and down, right stick forward and back.':'Flying. In VR use the sticks. On keyboard Space is up and C is down.','Flying is off.'],speed:['Speed is on.','Speed is off.'],moon:['Low gravity. Jump!','Gravity is back to normal.'],freeze:['All monsters are frozen.','The monsters can move again.'],ghost:['Only staff can see you now.','Everyone can see you again.'],big:['Big head! Your friends can see it.','Normal head again.'],gold:['You are solid gold.','Back to your own color.'],night:['Night eyes on.','Night eyes off.']};
+function toggle(k,v){if(!staff){snd.no();return}mods[k]=v;snd.play('power');if(k=='fly')vel.set(0,0,0);if(k=='moon')grav=v?.28:1;if(k=='gold')dress();say(TELL[k][v?0:1],3);paintStaff()}
+const pw=(title,color,k)=>({title,color,on:()=>mods[k],enable:()=>toggle(k,true),disable:()=>toggle(k,false)}),hm=(title,color,i)=>({title,color,on:()=>hamHeld&&wk==i,enable:()=>equipHammer(i),disable:()=>equipHammer(i)});
+staffTable(scene,addProp,39,127.5);const staffP=[hm('KICK\nHAMMER','#ff4a3a',0),hm('BAN\nHAMMER','#ff8a1f',1),hm('PERMA\nBAN AXE','#ff2a6a',2),pw('FLY','#35d5ff','fly'),pw('SPEED','#ffd92e','speed'),pw('LOW\nGRAVITY','#8fb8ff','moon'),pw('GHOST','#d8f4ff','ghost'),pw('NIGHT\nEYES','#4aff6a','night'),
+ pw('FREEZE\nMONSTERS','#7fe8ff','freeze'),{title:'MONSTERS\nHOME',color:'#35e07a',one:['Send',()=>{if(!staff){snd.no();return}homeN++;if(host)resetMons();snd.play('power');say('All monsters are back where they started.',4)}]},pw('BIG HEAD','#ffb05a','big'),pw('SOLID\nGOLD','#ffcf2a','gold')]
+ .map((q,i)=>{const[x,z,ry]=i<3?[30.05,130-i*2.5,Math.PI/2]:i<8?[32.4+(i-3)*3.3,123.05,0]:[44.7-(i-8)*3.8,131.95,Math.PI];return staffPanel(scene,btn,addProp,{x,z,ry,...q})});
+function paintStaff(){doorS.set(!staff);for(const q of staffP)q.paint()}paintStaff();
+const tagW=()=>roles()?roles().on(()=>{if(booted&&!staff&&isStaff(self.id)){staff=true;paintBoard();paintStaff();say('You are staff now. The staff room off the Den is open.',7)}}):setTimeout(tagW,1500);queueMicrotask(tagW);
+const flags=()=>staff?(mods.ghost?1:0)|(mods.big?2:0)|(mods.gold?4:0)|(mods.freeze?32:0):0,frozenAll=()=>mods.freeze||pals.some(f=>f.peer&&isStaff(f.fid)&&f.sf&32);
+// what other staff are doing
+function palStaff(f,p){const ok=isStaff(f.fid),q=ok?f.sf:0,k=q+'|'+f.ck;if(k!==f.sfk){f.sfk=k;f.ape.head.scale.setScalar(q&2?1.9:1);const c=q&4?GOLDC:rgb(String(f.ck).split(',').map(Number));f.g.traverse(o=>{if(o.isSkinnedMesh)o.material.color.copy(c)})}const n=Number.isInteger(p.sh)?p.sh:0;if(f.sh!==undefined&&n!==f.sh&&ok&&host)resetMons();f.sh=n;return ok&&q&1&&!staff}
+const nightT=V(1,1,1);function staffStep(dt,e){hammerStep(dt,e);doorS.g.visible&&=!doorS.g.userData.open;nightT.setScalar(1);if(mods.night)nightT.set(1.7,2.6,1.7);U.tint.value.lerp(nightT,Math.min(1,dt*4))}
+
+// ---------- things you can pick up. Everyone sees the same ones ----------
 const std=(c,o={})=>mat(c,o),TR=[['RED',0xff3a28],['GREEN',0x3aff6a],['BLUE',0x3a9aff],['YELLOW',0xffd23a]];
 const makeIt={
  // a tracker points at the nearest monster
@@ -335,7 +365,7 @@ for(const[x,y,z]of[[123,.8,17],[124.3,.8,17],[125.6,.8,17],[126.9,.8,17],[123,.8
 items.forEach((i,n)=>{i.id=n;i.g=makeIt[i.k](i);scene.add(i.g)});
 const mine=()=>items.find(i=>i.h),resetItems=()=>{for(const i of items){i.n=0;i.by='';i.h=null;i.dead=0;i.vy=0;i.p.copy(i.home);i.ry=i.r0}};
 const REACH={cone:.45,track:.32,soda:.3,gold:.34},NM={cone:'cone',soda:'ZIP soda',gold:'gold bar'},nameOf=i=>i.k=='track'?TR[i.c][0].toLowerCase()+' tracker':NM[i.k],mid=i=>i.p.clone().add(V(0,i.k=='cone'?.3:.09,0));
-function take(i,h){if(typeof h=='number')h=hands.find(q=>side(q)>0)||hands[1];if(i.by&&i.by!=myId()||i.dead>0||items.some(q=>q.h==h))return false;i.h=h;i.by=myId();i.sd=side(h);i.n++;i.vy=0;i.hot=time;snd.pickup();h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(.5,40);
+function take(i,h){if(hamHeld&&(typeof h=='number'||h==hamHeld))return false;if(typeof h=='number')h=hands.find(q=>side(q)>0)||hands[1];if(i.by&&i.by!=myId()||i.dead>0||items.some(q=>q.h==h))return false;i.h=h;i.by=myId();i.sd=side(h);i.n++;i.vy=0;i.hot=time;snd.pickup();h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(.5,40);
  if(!i.told){for(const q of items)if(q.k==i.k)q.told=1;const G=xr()?'Pull the trigger':touch?'Press Use':'Click';say(i.k=='cone'?'Monsters back away from cones. Put it in a doorway, or hold it in front of you.':i.k=='track'?'The tracker points at the nearest monster. It beeps faster when one is close.':i.k=='soda'?G+' to drink it. You run faster for a while.':'Bring gold to the GOLD BUYER in the Den.',6)}return true}
 function drop(i){if(!i.h)return;i.h=null;i.by='';i.n++;i.hot=time;i.vy=0;
  if(i.k=='gold'&&Math.hypot(i.p.x-BUY.x,i.p.z-BUY.z)<1.2&&zone==0){sell(i);return}i.g.rotation.set(0,i.ry,0)}
@@ -375,16 +405,16 @@ function liftStep(dt,e){for(const l of level.lifts){if(Math.abs(l.x-e.x)>40||Mat
 function coop(dt,e){if(!net.on)return;const os=net.others().filter(o=>!o.presence.p.wt&&!bans()?.has(o.presence.p.f));let ch=false;
  for(const f of pals)if(f.peer&&!os.some(o=>o.peer==f.peer)){say(f.name+' left.',3);f.free();ch=true}
  for(const o of os.slice(0,CAP-1)){let f=pals.find(f=>f.peer==o.peer);const isNew=!f;if(!f){f=pals.find(f=>!f.peer);if(!f)pals.push(f=new Friend(scene));f.clean=n=>foul(n)?'BABOON':n}f.set(o.peer,o.presence.p,(p,r)=>{noises.push({p,r,t:time});snd.slapAt(p,clamp(r/16,.1,.8))});if(isNew){say(f.name+' joined.',3);ch=true}
-  hearItems(o.peer,o.presence.p.it);f.role=false;const vis=zoneAt(f.e.x,f.e.z)==zone&&f.e.distanceTo(e)<70;f.step(dt,time,[],vis);f.beam.visible=f.lamp&&f.eye.distanceTo(e)>2.6}
+  hearItems(o.peer,o.presence.p.it);f.role=false;const vis=!palStaff(f,o.presence.p)&&zoneAt(f.e.x,f.e.z)==zone&&f.e.distanceTo(e)<70;f.step(dt,time,[],vis);f.beam.visible=f.lamp&&f.eye.distanceTo(e)>2.6}
  if(ch)paintBoard();
  const b=net.best();if(b&&!b.me){net.claimed=false;host=false;net.idle=0;adopt(b.h)}else if(b)host=true;
  else{net.idle+=dt;const rank=net.others().filter(o=>(o.presence.p.t||0)<net.t).length;if(net.idle>1+rank*1.5&&gap<=0){net.claim();host=true;for(const m of mons){m.path=null;m.goal=null;m.alert=0;m.state='patrol'}}}
- net.send(dt,pack({name:foul(self.name)?'BABOON':self.name.trim()||'BABOON',rgb:self.rgb,tick:++tickN%1e6,t:net.t,e,look,drop:xr()?0:clamp(P.eye-.6,0,1),hands:[...hands].sort((a,b)=>side(a)-side(b)).map(h=>({pos:h.h.group.position,q:h.h.group.quaternion,a:xr()?h.ca:h.curl,b:xr()?h.cb:h.curl,c:xr()?h.cc??.1:h.curl*.6})),lamp:lampOn,vr:xr(),nz,nr,caught:!!scare||!started,md:0,infN:-1,infBy:'',mk:0,wear:self.wear,ham:0,extra:{wt:started?0:1,f:self.id,L:0,it:itemNews()}}),host?snapshot():null)}
+ net.send(dt,pack({name:foul(self.name)?'BABOON':self.name.trim()||'BABOON',rgb:self.rgb,tick:++tickN%1e6,t:net.t,e,look,drop:xr()?0:clamp(P.eye-.6,0,1),hands:[...hands].sort((a,b)=>side(a)-side(b)).map(h=>({pos:h.h.group.position,q:h.h.group.quaternion,a:xr()?h.ca:h.curl,b:xr()?h.cb:h.curl,c:xr()?h.cc??.1:h.curl*.6})),lamp:lampOn,vr:xr(),nz,nr,caught:!!scare||!started,md:0,infN:-1,infBy:'',mk:0,wear:self.wear,ham:hamHeld?side(hamHeld):0,extra:{hk:hamHeld?wk==2&&perma?3:wk:0,sf:flags(),sh:homeN,wt:started?0:1,f:self.id,L:0,it:itemNews()}}),host?snapshot():null)}
 function pokeStep(h,dt){let hit=null,b=null;const pts=[h.h.tip(V()),h.h.group.localToWorld(V(0,0,-.07)),h.pos.clone()];for(const p of pts){let best=99;for(const q of buttons)if(q.g.visible&&q.g.position.distanceToSquared(p)<1){const d=q.over(p);if(d<best){best=d;b=q;hit=()=>q.press()}}
   if(!hit)for(const q of screens)if(q.g.visible&&true&&p.distanceTo(q.g.getWorldPosition(V()))<q.w){const a=q.over(p);if(a){b=q;hit=()=>a.fn();break}}if(hit)break}
  const T1=h.ca>.7,edge=T1&&!h.old.tz;h.old.tz=T1;
  if(h.on){if(h.on.g?.visible&&pts.some(p=>h.on.close(p)))h.off=0;else if((h.off+=dt)>.08)h.on=null}
- if(!hit&&edge&&!items.some(i=>i.h==h)){const o=h.pos.clone(),d=V(0,0,-1).applyQuaternion(h.c.getWorldQuaternion(new T.Quaternion()));let t=1.3;for(const q of[...buttons,...screens])if(q.g.visible&&true){const a=q.aim(o,d);if(a<t){t=a;b=q;hit=()=>q.press()}}if(!hit)return;h.on=null}
+ if(!hit&&edge&&hamHeld!=h&&!items.some(i=>i.h==h)){const o=h.pos.clone(),d=V(0,0,-1).applyQuaternion(h.c.getWorldQuaternion(new T.Quaternion()));let t=1.3;for(const q of[...buttons,...screens])if(q.g.visible&&true){const a=q.aim(o,d);if(a<t){t=a;b=q;hit=()=>q.press()}}if(!hit)return;h.on=null}
  if(!hit||h.on)return;h.on=b;h.off=0;if(time-(b.at??-9)<.25)return;b.at=time;hit();h.src.gamepad?.hapticActuators?.[0]?.pulse?.(.7,45)}
 
 const NOQ=new T.Quaternion();
@@ -396,10 +426,10 @@ let frames=0,slow=0,acc=0,near0=false,hint='';
 function tick(dt){time+=dt;U.time.value=time;U.g.value.set(1,.9,.92);
  let near=99;gap=Math.max(0,gap-dt);if(scare)scareStep(dt);else if(mode=='play'){xr()?moveVR(dt):moveDesk(dt)}
  rig.updateMatrixWorld(true);let e=eye();cam.getWorldDirection(look);if(zoneAt(e.x,e.z)!=zone)zone=level.cull(e);
- if(host){const ps=players(e);for(const m of mons)if(scare?.m!=m)think(m,dt,ps)}
+ if(host){const ps=players(e);const ice=frozenAll();for(const m of mons)if(scare?.m!=m){if(ice){m.sp=0;m.st=0}else think(m,dt,ps)}}
  for(const m of mons){const d=show(m,dt,e);if(d<near)near=d}noises=noises.filter(n=>time-n.t<.25);
  liftStep(dt,e);keyStep(dt,e);e=eye();forearms();coop(dt,e);itemStep(dt,e);mapStep(dt,e);
- for(const p of props)p.o.visible=p.q==zone&&Math.hypot(p.x-e.x,p.z-e.z)<p.r;for(const b of buttons)if(b.d||b.g.visible)b.step(dt);
+ for(const p of props)p.o.visible=p.q==zone&&Math.hypot(p.x-e.x,p.z-e.z)<p.r;for(const b of buttons)if(b.d||b.g.visible)b.step(dt);staffStep(dt,e);
  if(xr()&&started)hands.forEach(h=>h.src&&pokeStep(h,dt));
  {const x=65.6,z=112.6,on=zone==0&&Math.hypot(x-e.x,z-e.z)<18;if(!on){npc.g.visible=false;npc.fresh=true}else{const a=Math.atan2(-(e.x-x),-(e.z-z)),s=Math.sin(a),c=Math.cos(a);npc.set('me',{n:'',r:self.rgb,e:[x,1.12,z],l:[-s,0,-c],o:0,h:[-1,1].map(k=>{const q=k*.27,w=-.34;return[x+q*c+w*s,.6+Math.sin(time*1.5+k)*.01,z-q*s+w*c,0,Math.sin(a/2),0,Math.cos(a/2),.35,.35]}),a:0,w:self.wear});npc.step(dt);npc.tag.visible=false}}
  pc0.update(dt,e);if(pc0.near&&!near0)say(xr()?'Poke the keys to set your name, color or code.':touch?'Tap the keys to set your name, color or code.':'Click the keys, or press E to type.',5);near0=pc0.near;if(xr()&&pc0.near)hands.forEach((h,i)=>{if(h.src&&pc0.poke(i,h.h.tip(V())))h.src.gamepad?.hapticActuators?.[0]?.pulse?.(.5,30)});
@@ -419,4 +449,4 @@ net.onKick=()=>crash();
 net.init(()=>{who();if(net.room&&!ready&&!busy&&!trip)setTimeout(()=>{if(trip)return;ready=1;online();who()},2500);if(!net.room)ready=0});setInterval(()=>{if(!$('menu').hidden)who()},2000);
 (async()=>{try{const u=await window.claude?.use?.('user');if(u&&await u.canEdit())becomeOwner()}catch(e){}})();
 (async()=>{if(!navigator.xr)return;try{if(await navigator.xr.isSessionSupported('immersive-vr'))autoVR()}catch(e){}})();
-window.bunker=window.sublevel={T,ren,scene,cam,rig,P,vel,key,hands,mons,items,take,drop,dropAll,useItem,grabKey,aimItem,KEYS,vault,self,buttons,screens,pals,net,level,U,eye,tick,place,play,begin,snd,mods,post,moveVR,npc,joinCode,coneNear,drawMap,mine,say,BUY,get started(){return started},get scare(){return scare},get zone(){return zone},get host(){return host},get time(){return time},get staff(){return staff},get crashed(){return crashed},set lamp(v){lampOn=v},stop(){ren.setAnimationLoop(null)},draw(){post.render()}};
+window.bunker=window.sublevel={T,ren,scene,cam,rig,P,vel,key,hands,mons,items,take,drop,dropAll,useItem,grabKey,aimItem,KEYS,vault,self,buttons,screens,pals,net,level,U,eye,tick,place,play,begin,snd,mods,post,moveVR,npc,joinCode,coneNear,drawMap,mine,say,BUY,get started(){return started},get scare(){return scare},get zone(){return zone},get host(){return host},get time(){return time},get staff(){return staff},set staff(v){staff=v;paintStaff()},staffP,hams,get hamHeld(){return hamHeld},level,get crashed(){return crashed},set lamp(v){lampOn=v},stop(){ren.setAnimationLoop(null)},draw(){post.render()}};

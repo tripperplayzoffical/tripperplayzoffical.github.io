@@ -9,14 +9,14 @@ export const COLS=100,ROWS=110,SAFE='BQtPAYJVhus';
 export const ROOMS={B:'Lobby',Q:'Locker room',t:'Locker room',X:'Sector 1',R:'Checkpoint',W:'Warehouse',K:'Shelf room',a:'Dark aisle',L:'Loading bay',O:'Hallway',Y:'Staff room',s:'Sandbox',u:'Level 40 entrance',n:'Level 40 mines',o:'The nest',J:'BTM lobby',V:'Mine entrance',q:'Mines',i:'Diamond mine',r:'Ruby mine',h:'Staff entrance'};
 const gone={id:'gone',x0:-9,y0:-9,x1:-8,y1:-8,w:'plast',f:'tileK',c:'roofK'};
 export const ZONES=[{id:'main',x0:0,y0:0,x1:76,y1:33,w:'plast',f:'tileK',c:'roofK'},gone,gone,{id:'btm',x0:64,y0:34,x1:80,y1:46,w:'plast',f:'tileK',c:'roofK'},gone,gone,gone,{id:'mine',x0:77,y0:0,x1:100,y1:16,w:'rock',f:'rock',c:'rock'},{id:'deep',x0:77,y0:16,x1:100,y1:33,w:'rock2',f:'rock2',c:'rock2'},{id:'staff',x0:81,y0:34,x1:96,y1:46,w:'plast',f:'tileK',c:'gridK'},{id:'sand',x0:64,y0:47,x1:98,y1:56,w:'wallN',f:'floorN',c:'gridK'},{id:'forty',x0:0,y0:86,x1:48,y1:109,w:'rock3',f:'rock3',c:'rock3'}];
-const SKIN={Q:['plast','tileK','gridK'],K:['plast','tileK','gridK'],B:['plast','tileK','roofK']};
+const SKIN={Q:['plast','tileK','gridK'],K:['plast','tileK','gridK'],B:['plast','tileK','roofK'],Y:['plast','tileK','plast']};
 // how tall each room is
-const HT={B:4.6,X:7.2,R:3.7,W:7.6,K:4.8,a:4.3,L:5.4,Q:3.6,t:2.35,O:3,P:4.6,Y:3.4},hOf=k=>HT[k]||H;
+const HT={B:4.6,X:7.2,R:3.7,W:7.6,K:4.8,a:4.3,L:5.4,Q:3.6,t:2.35,O:3,P:4.6,Y:4},hOf=k=>HT[k]||H;
 const g0=Array.from({length:ROWS},()=>Array(COLS).fill('#')),put=(c,r,k)=>g0[r][c]=k,fill=(a,b,c,d,k)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)g0[y][x]=k};
 fill(10,20,21,27,'B');fill(22,23,24,23,'t');fill(25,20,34,27,'Q');put(20,19,'E');put(9,25,'A');fill(6,24,8,26,'h');put(7,27,'E');
 fill(13,19,14,19,'P');fill(7,9,18,18,'X');fill(9,8,10,8,'O');put(14,8,'O');fill(9,6,15,7,'R');fill(16,6,19,6,'O');
 fill(20,2,39,12,'W');put(40,6,'O');fill(41,2,54,12,'K');fill(30,13,30,14,'O');fill(24,15,39,18,'a');fill(40,16,46,16,'O');fill(46,13,46,15,'O');put(55,7,'O');fill(56,3,63,11,'L');
-fill(83,36,92,43,'Y');fill(65,48,96,54,'s');put(87,35,'E');fill(65,35,78,44,'J');
+fill(84,36,90,40,'Y');fill(65,48,96,54,'s');put(87,35,'E');fill(65,35,78,44,'J');
 fill(80,3,86,6,'V');put(82,2,'E');put(85,2,'E');put(80,17,'E');put(82,17,'E');
 const cave=(x0,y0,x1,y1,k,seed)=>{let q=seed;const n=()=>(q=q*16807%2147483647)/2147483647;fill(x0,y0,x1,y1,k);for(let y=y0+1;y<y1;y++)for(let x=x0+1;x<x1;x++)if(n()<.2)put(x,y,'#')};
 cave(88,1,98,14,'q',7);cave(79,8,87,14,'q',11);fill(87,4,88,5,'q');fill(82,7,83,8,'q');cave(79,18,87,31,'i',23);fill(79,18,82,20,'i');cave(90,18,98,31,'r',31);put(88,24,'D');put(89,24,'r');fill(86,24,87,24,'i');fill(90,24,91,24,'r');
@@ -141,9 +141,10 @@ export function buildLevel(scene,mats){
  {const X0=33*C,Z0=97*C;for(let i=0;i<34;i++){const x=X0+rr(1,35),z=Z0+rr(1,26),a=rr(0,6),t=R();if(t<.45){const h=rr(.5,1.1);add('cloth',new T.SphereGeometry(.3,14,10).scale(1,h/.42,1),x,h*.62,z,{rz:rr(-.3,.3),c:0xd8d2c4});for(let j=0;j<4;j++)add('cloth',new T.TorusGeometry(.31-.03*Math.abs(j-1.5),.012,5,18),x,h*(.25+j*.24),z,{rx:Math.PI/2+rr(-.3,.3),c:0xf4f0e6});if(h>.8)solidBox(x,z,.5,.5,1.3)}else if(t<.75){for(let j=0;j<6;j++)add('leaf',new T.SphereGeometry(rr(.1,.2),12,8),x+rr(-.4,.4),.12,z+rr(-.4,.4),{c:pick([0xc9b48a,0xb89a70,0xd8c8a0])})}else for(let j=0;j<5;j++)cyl('cloth',x+rr(-.4,.4),.05,z+rr(-.4,.4),.022,rr(.25,.5),{rx:Math.PI/2,ry:a+j,rz:rr(-.5,.5),c:0xcfc4a4,n:6})}
   for(let i=0;i<9;i++){const x=X0+3+rr(0,30),z=Z0+2+rr(0,23);add('glow',new T.SphereGeometry(.11,10,8),x,.1,z,{c:0xff3a6a,glow:.8})}}
 
- // ---- staff room: x 249 to 279, z 108 to 132 ----
- for(const[x,z,w,d]of[[257.2,113.5,1,7],[270.8,113.5,1,7],[257.2,126.4,1,6.4],[270.8,126.4,1,6.4],[264,120,3.6,1.1]]){box('metal',x,.42,z,w-.08,.84,d-.08,{c:0x55606a,sharp:1});box('metal',x,.87,z,w,.06,d,{c:0x9aa4ac,sharp:1});box('glow',x,.05,z,w+.04,.02,d+.04,{c:0xb44dff,sharp:1,glow:1});solidBox(x,z,w,d,.9)}
- for(const x of[252.5,275.5])for(const z of[113,127])pillar(x,z,1,3.4);for(const z of[108.05,131.95])for(let x=252;x<278;x+=6)if(z>120||x<260||x>265)box('glow',x,3.2,z,4.6,.05,.04,{c:0xb44dff,sharp:1,glow:1.3});lockers(249.4,120,Math.PI/2,8,3);bench(251.3,120,1,2.8);crate(277.6,130.4,1);crate(277.8,129.2,.7);
+ // ---- staff room: x 252 to 273, z 108 to 123 ----
+ // the table itself is drawn in staffroom.js, this is only what you bump into
+ const staffTable=(X,Z)=>{for(const s of[-1,1])solidBox(X,Z+s*1.35,3.8,.46,.47);solidBox(X,Z,4,1.35,.84)};
+ staffTable(262.5,115.8);
  // cave boulders and mine timbers
  for(let y=0;y<109;y++)for(let x=y<33?77:12;x<(y<33?100:48);x++){if(y==33)y=86;const k=at(x,y);if(!'qirno'.includes(k)||!k)continue;const[X,Z]=P(x,y),m=y<16?'rock':y<33?'rock2':'rock3';for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(at(x+a,y+b)=='#'&&R()<.7){const s=rr(.35,.8),g=new T.IcosahedronGeometry(s,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const f=.8+.35*Math.abs(Math.sin(p.getX(i)*7+p.getY(i)*9+x)*Math.cos(p.getZ(i)*8+y));p.setXYZ(i,p.getX(i)*f,p.getY(i)*f,p.getZ(i)*f)}g.computeVertexNormals();const o=rr(-1,1);add(m,g,X+a*1.45+(a?0:o),R()<.6?.1:rr(2.4,3.2),Z+b*1.45+(b?0:o))}
   if((x*3+y*5)%9==0){for(const e of[-1.3,1.3])box('cloth',X+e,1.6,Z,.2,3.2,.2,{c:0x7a5a34,sharp:1});box('cloth',X,3.05,Z,2.9,.22,.22,{c:0x7a5a34,sharp:1})}}
@@ -156,7 +157,7 @@ export function buildLevel(scene,mats){
  lampGrid(60,6,120,39,8,3,(i,j)=>(i*3+j*5)%11==4?3:0,3.1);lampGrid(72,45,120,57,6,1,(i)=>i%2?0:i==2?3:1,2);lamps.push({x:88,z:19,k:1,p:.9},{x:104,z:19,k:1,p:.9},{x:72,z:19,k:1,p:.9});
  lampGrid(123,6,165,39,6,4,(i,j)=>(i+j*4)%13==7?3:0,2.1);lamp(174,18,1,.8);lamp(186,24,2,1.5);lamp(188,13,0,.8);lamp(176,33,3,1);
  for(const[x,z]of[[52.5,19.5],[58,19.5],[121.5,19.5],[91.5,42],[126,49.5],[136,49.5],[139.5,43.5],[166.5,22.5]])lamp(x,z,x==136?2:0,.5);lamp(22.5,76.5,0,.6);
- lampGrid(249,108,279,132,4,3,0,2.1);lampGrid(195,105,237,135,4,3,(i,j)=>(i+j)%2?2:0,1.5);lampGrid(195,144,291,165,8,2,0,1.9);
+ lamp(262.5,115.8,0,1.15);for(const x of[256,269])for(const z of[111.5,120])lamps.push({x,z,k:0,p:.42});lampGrid(195,105,237,135,4,3,(i,j)=>(i+j)%2?2:0,1.5);lampGrid(195,144,291,165,8,2,0,1.9);
  ZONES.forEach(q=>{if(!['mine','deep','forty'].includes(q.id))return;for(let r=q.y0;r<q.y1;r++)for(let c=q.x0;c<q.x1;c++){const k=at(c,r);if('#vDEA'.includes(k)||c%3!=1||r%3!=1)continue;lamp(...P(c,r),q.id=='forty'?(k=='o'?2:1):0,q.id=='forty'?(k=='u'?2.4:k=='o'?1.9:2.3):1.4)}});
  const tubeMats=[0xe8f4ff,0xfff0cc,0xff3018].map(c=>new T.MeshBasicMaterial({color:c}));
  tubesL.forEach((l,k)=>{const g=new T.BoxGeometry(.92,.02,.22),m=new T.InstancedMesh(g,tubeMats[k],l.length);l.forEach(([x,y,z],i)=>m.setMatrixAt(i,m4.compose(new T.Vector3(x,y,z),q.setFromEuler(eu.set(0,0,0)),new T.Vector3(1,1,1))));m.frustumCulled=false;scene.add(m)});
@@ -220,7 +221,7 @@ export function buildLevel(scene,mats){
  for(const id in parts){const k=id.split('|')[0],g=mergeGeometries(parts[id]);tris+=g.attributes.position.count/3;const m=new T.Mesh(g,mats[k]);m.castShadow=!['floor','ceil','glow'].includes(k);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
  {const m=new T.Mesh(mergeGeometries(shades),shadeMat);m.renderOrder=1;scene.add(m)}
 
- const fc=document.createElement('canvas');fc.width=750;fc.height=600;const ft=new T.CanvasTexture(fc);ft.colorSpace=T.SRGBColorSpace;{const m=new T.Mesh(new T.PlaneGeometry(3,2.4),new T.MeshBasicMaterial({map:ft}));m.position.set(278.94,1.75,120);m.rotation.y=-Math.PI/2;scene.add(m)}
+ const fc=document.createElement('canvas');fc.width=750;fc.height=600;const ft=new T.CanvasTexture(fc);ft.colorSpace=T.SRGBColorSpace;{const m=new T.Mesh(new T.PlaneGeometry(3,2.4),new T.MeshBasicMaterial({map:ft}));m.position.set(272.94,1.75,110.4);m.rotation.y=-Math.PI/2;scene.add(m)}
  const all=[];scene.children.slice(first).forEach(o=>{if(o.isInstancedMesh||!o.geometry&&!o.isGroup)return;let x=o.position.x,z=o.position.z;if(o.isMesh&&x==0&&z==0){o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(b.max.x-b.min.x>90)return;x=(b.min.x+b.max.x)/2;z=(b.min.z+b.max.z)/2}all.push([o,zoneAt(x,z),x,z])});
 
  const api={feed:{canvas:fc,tex:ft},near,col,mid,tris,lifts,staffDoor,btmDoors,blast,sign,topAt,

@@ -5,14 +5,14 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {U} from './materials.js';
 import {got,keepRaw} from './pack.js';
 export const C=3,H=3.2;
-export const COLS=68,ROWS=50,SAFE='B';
-export const ROOMS={B:'The Den (safe)',O:'Hallway',X:'The Shaft',F:'Cafeteria',W:'Storage',L:'Laboratory',G:'Generator room',M:'Offices',K:'Cage room',U:'Vault',h:'Hidden room',v:'Vent',n:'Sewers',N:'Pump room'};
+export const COLS=68,ROWS=50,SAFE='BYy';
+export const ROOMS={B:'The Den (safe)',Y:'Staff room',y:'Staff room',O:'Hallway',X:'The Shaft',F:'Cafeteria',W:'Storage',L:'Laboratory',G:'Generator room',M:'Offices',K:'Cage room',U:'Vault',h:'Hidden room',v:'Vent',n:'Sewers',N:'Pump room'};
 const mid0=0;export const ZONES=[{id:'main',x0:0,y0:0,x1:46,y1:50,w:'plast',f:'tileK',c:'roofK'},{id:'sewer',x0:47,y0:0,x1:68,y1:50,w:'brick',f:'conc',c:'brick'}];
-const SKIN={B:['wallC','lino','gridK'],F:['wallT','lino','gridK'],L:['wallT','tileK','gridK'],M:['wallC','lino','gridK'],O:['wallC','lino','gridK'],X:['plast','conc','roofK'],W:['plast','conc','roofK'],G:['plast','conc','roofK'],K:['wallT','conc','gridK'],U:['plast','tileK','roofK'],h:['wallC','conc','roofK'],v:['conc','conc','conc'],N:['brick','conc','brick']};
+const SKIN={Y:['plast','tileK','plast'],y:['plast','tileK','plast'],B:['wallC','lino','gridK'],F:['wallT','lino','gridK'],L:['wallT','tileK','gridK'],M:['wallC','lino','gridK'],O:['wallC','lino','gridK'],X:['plast','conc','roofK'],W:['plast','conc','roofK'],G:['plast','conc','roofK'],K:['wallT','conc','gridK'],U:['plast','tileK','roofK'],h:['wallC','conc','roofK'],v:['conc','conc','conc'],N:['brick','conc','brick']};
 // how tall each room is
-const HT={B:4,O:3,X:14,F:4.2,W:7,L:4.2,G:5.4,M:3.2,K:4.4,U:3.4,h:3,v:1.05,n:3.6,N:5.6},hOf=k=>HT[k]||H;
+const HT={Y:4,y:2.7,B:4,O:3,X:14,F:4.2,W:7,L:4.2,G:5.4,M:3.2,K:4.4,U:3.4,h:3,v:1.05,n:3.6,N:5.6},hOf=k=>HT[k]||H;
 const g0=Array.from({length:ROWS},()=>Array(COLS).fill('#')),put=(c,r,k)=>g0[r][c]=k,fill=(a,b,c,d,k)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)g0[y][x]=k};
-fill(17,37,24,42,'B');fill(20,32,21,36,'O');fill(14,16,27,31,'X');fill(2,18,11,27,'F');fill(12,22,13,23,'O');fill(30,16,42,29,'W');fill(28,20,29,21,'O');fill(28,27,29,27,'O');
+fill(17,37,24,42,'B');fill(10,41,15,43,'Y');put(16,42,'y');fill(20,32,21,36,'O');fill(14,16,27,31,'X');fill(2,18,11,27,'F');fill(12,22,13,23,'O');fill(30,16,42,29,'W');fill(28,20,29,21,'O');fill(28,27,29,27,'O');
 fill(12,5,22,12,'L');fill(18,13,19,15,'O');fill(26,4,36,12,'G');fill(23,8,25,9,'O');fill(33,13,34,15,'O');fill(3,31,12,39,'M');fill(6,28,7,30,'O');fill(13,31,13,31,'O');fill(28,33,41,41,'K');fill(36,30,37,32,'O');fill(25,39,27,40,'O');
 fill(39,5,43,9,'U');fill(37,7,38,7,'O');fill(3,10,6,13,'h');fill(8,10,8,17,'v');fill(7,12,7,12,'v');fill(9,10,11,10,'v');
 // a long vent from the offices, under the Den, to the cages
@@ -101,7 +101,11 @@ export function buildLevel(scene,mats){
  // ---- the Den: x 51 to 75, z 111 to 129 ----
  for(const[x,z,ry]of[[56,127.6,0],[69,127.6,0]])bench(x,z,ry,3);box('cloth',63,.012,120,7,.02,5,{c:0x7a2c22,sharp:1});box('cloth',63,.014,120,6.4,.02,4.4,{c:0xc79a4a,sharp:1});
  {const X=63,Z=120;box('cloth',X,.3,Z-3.4,4.6,.5,1,{c:0x3b5a34});box('cloth',X,.72,Z-3.85,4.6,.7,.3,{c:0x324c2c});for(const s of[-1,1])box('cloth',X+s*2.2,.5,Z-3.4,.35,.6,1,{c:0x324c2c});solidBox(X,Z-3.5,4.7,1.1,.6);box('crate',X,.2,Z-.6,1.5,.34,1,{c:0xb08452,sharp:1,uv:1});solidBox(X,Z-.6,1.5,1,.4)}
- crate(74.2,128.2,1);crateW(74.2,1,128.2,.7,.3,false);barrel(52,128.2);
+ crate(74.2,128.2,1);crateW(74.2,1,128.2,.7,.3,false);
+ // ---- staff room: x 30 to 48, z 123 to 132 ----
+ // the table itself is drawn in staffroom.js, this is only what you bump into
+ const staffTable=(X,Z)=>{for(const s of[-1,1])solidBox(X,Z+s*1.35,3.8,.46,.47);solidBox(X,Z,4,1.35,.84)};
+ staffTable(39,127.5);
  // ---- the Shaft: x 42 to 84, z 48 to 96. A giant pipe in the middle with a ramp winding up it ----
  {const X=63,Z=72,R0=1.7;pipe(X,Z,R0,0,14);for(let i=0;i<8;i++){const a=i*Math.PI/4;}col(X-1.5,X+1.5,0,14,Z-1.5,Z+1.5);col(X-1.72,X+1.72,0,14,Z-.7,Z+.7);col(X-.7,X+.7,0,14,Z-1.72,Z+1.72);shade(X,Z,4,4);
   const ST=132,TOP=9.9,W=1.5,rm=R0+W/2+.05;for(let i=0;i<ST;i++){const a=i/ST*Math.PI*2*3+Math.PI/2,y=.12+i/ST*(TOP-.12),x=X+Math.cos(a)*rm,z=Z+Math.sin(a)*rm;box('metal',x,y-.05,z,W,.1,.46,{ry:-a,c:i%4?0x8f9cac:0xd9a81c,sharp:1});col(x-Math.abs(Math.cos(a))*W/2-.2*Math.abs(Math.sin(a))-.04,x+Math.abs(Math.cos(a))*W/2+.2*Math.abs(Math.sin(a))+.04,y-.22,y,z-Math.abs(Math.sin(a))*W/2-.2*Math.abs(Math.cos(a))-.04,z+Math.abs(Math.sin(a))*W/2+.2*Math.abs(Math.cos(a))+.04);if(i%6==0){const q=R0+W;cyl('metal',X+Math.cos(a)*q,y+.45,Z+Math.sin(a)*q,.025,.9,{c:0xd9a81c,n:6})}}
@@ -141,7 +145,7 @@ export function buildLevel(scene,mats){
  // ---- lamps: square panels sunk into the ceiling. k: 0 white, 1 warm, 2 red, 3 broken ----
  const lamps=[],tubesL=[[],[],[]],lamp=(x,z,k,p=1.4,y)=>{lamps.push({x,z,k,p});const top=y??topAt(x,z);box('rubber',x,top-.02,z,1.16,.06,.72,{c:0x14181c,sharp:1});if(k<3)for(const o of[-.15,.15])tubesL[k].push([x,top-.055,z+o]);else box('rubber',x,top-.06,z,.94,.02,.5,{c:0x2a3036,sharp:1})};
  const lampGrid=(x0,z0,x1,z1,nx,nz,k,p,y)=>{for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)lamp(x0+(x1-x0)*(i+.5)/nx,z0+(z1-z0)*(j+.5)/nz,typeof k=='function'?k(i,j):k,p*.42,y)};
- lampGrid(51,111,75,129,3,2,1,2.6);lamp(63,99,0,.8);lamp(63,106,1,.8);
+ lamp(39,127.5,0,1.05);for(const x of[33,45])lamps.push({x,z:127.5,k:0,p:.36});lampGrid(51,111,75,129,3,2,1,2.6);lamp(63,99,0,.8);lamp(63,106,1,.8);
  lampGrid(42,48,84,96,4,4,(i,j)=>(i*3+j)%7==5?3:0,3.4,13.9);for(const[x,z]of[[52,60],[74,60],[52,84],[74,84]])lamps.push({x,z,k:1,p:1.2});
  lampGrid(6,54,36,84,4,3,(i,j)=>(i+j)%5==4?3:1,2.4);lamp(39,69,0,.9);lampGrid(90,48,129,90,4,3,(i,j)=>(i*2+j)%5==3?3:0,2.6);lamp(87,63,0,.8);lamp(87,82.5,2,.8);
  lampGrid(36,15,69,39,4,3,0,2);lamps.push({x:48,z:19,k:0,p:.6});lamp(57,43,2,.9);lampGrid(78,12,111,39,3,3,(i,j)=>j==1?2:1,2);lamp(73.5,27,0,.7);lamp(102,43.5,0,.7);

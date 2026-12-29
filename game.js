@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {staffPanel,staffTable} from './staffroom.js';
 import {loadPack,got} from './pack.js';
 import {buildLevel,topAt,MAP,ZONES,zoneAt,SAFE,cellAt,COLS,ROWS,C,H,ROOMS} from './level.js';
 import {makeMaterials,U} from './materials.js';
@@ -34,7 +35,7 @@ const scene=new T.Scene();scene.background=new T.Color(0x0b1012);scene.fog=new T
 const cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.04,70),rig=new T.Group();rig.add(cam);scene.add(rig);
 let ratio=Math.min(devicePixelRatio,1.5);
 
-await step('Opening the shutters…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
+await step('Opening the shutters…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira'),document.fonts?.load('16px Pixel')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
 await step('Stacking crates…',40);const level=buildLevel(scene,mats);
 await step('Waking them up…',58);
 // lvl: what it takes to play as them in BTM. eye, speed, reach: how they feel to play
@@ -473,8 +474,8 @@ standAt(207,147.2,{title:'LOBBY',sub:'Leave the sandbox',color:0x35d58c},null,{l
 function sandStep(dt,e){heldStep(dt,e);grabStep(dt,e);const n=pals.filter(f=>f.peer&&f.md==2).length;banner(look3()?`${KIND().name}   ${powText()}\n${n?'':'Nobody else is here yet'}`:'')}
 // ---------- staff HQ ----------
 // three things to swing, lying on the middle table
-const hams=WEAPONS.map((n,i)=>{const g=makeHammer(i),x=262.75+i*1.25;scene.add(g);const t=text(1.1,.2,n,{bg:'#120a1c',fg:'#e6ccff'});t.position.set(x,1.62,119.6);scene.add(t);addProp(t,x,120,26);return{g,x}}),HAM=V(264,1.05,120);let hammer=hams[0].g,wk=0,perma=false,hamOld=null,hamHeld=null,hamSwing=0,hamCd=0;
-const hamHome=()=>{hamHeld=null;perma=false;axePower(hams[2].g,false);for(const h of hams){h.g.position.set(h.x,1.06,120.38);h.g.rotation.set(0,0,0)}};hamHome();
+const hams=WEAPONS.map((n,i)=>{const g=makeHammer(i),x=261.2+i*1.3;scene.add(g);return{g,x}}),HAM=V(262.5,1.05,115.8);let hammer=hams[0].g,wk=0,perma=false,hamOld=null,hamHeld=null,hamSwing=0,hamCd=0;
+const hamHome=()=>{hamHeld=null;perma=false;axePower(hams[2].g,false);for(const h of hams){h.g.position.set(h.x,1,116.2);h.g.rotation.set(0,0,0)}};hamHome();
 function permaKey(){if(!hamHeld||wk!=2)return false;perma=!perma;axePower(hams[2].g,perma);snd.play(perma?'power':'zap');hamHeld.src?.gamepad?.hapticActuators?.[0]?.pulse?.(perma?1:.3,120);say(perma?'PERMA BAN IS ON. The next player you hit is banned forever.':'Perma ban is off.',4);return true}
 const toys=new Toys(scene,pushOut,snd);let tool=null,toolCd=0,fxN=null,fxS=0,mgN=null,mgS=0;
 const MSG=['Be nice to each other!','Everyone meet in the lobby.','BTM is starting. Get in!','Come to the sandbox!','Go to the mines!','Server is closing soon. Your stuff is saved.'];let mgI=0;
@@ -485,15 +486,19 @@ const ITEMS_S=[['launcher','Banana launcher',()=>equip('launcher'),()=>tool?.k==
  ['jet','Jetpack','fly'],['speed','Speed boots','speed'],['moon','Moon gravity','moon'],['ghost','Ghost cloak','ghost'],
  ['night','Night goggles','night'],['xray','X-ray glasses','xray'],['big','Big head','big'],['gold','Solid gold','gold'],
  ['party','Party lights','party'],['dark','Lights out','dark'],['freeze','Freeze monsters','freeze'],['cage','Send monsters home',()=>{fire(3,eye(),look);if(host)resetMons();snd.play('power');say('All monsters are back where they started.',4)},null,'SEND']];
-const items=ITEMS_S.map(([k,n,f,on,word],i)=>{const right=i>7,back=(i>>2)%2,j=i%4,x=right?270.8:257.2,z=(back?124.1:111)+j*(back?1.55:1.68),ry=right?-Math.PI/2:Math.PI/2,fn=typeof f=='string'?()=>toggle(f):f,q=shelfItem(scene,k,n,x,z,ry);addProp(q.g,x,z,26);if(typeof f=='string')on=()=>mods[f];const b=btn({x:x+(right?-.55:.55),y:.62,z,ry,label:'',color:0x8a5a2a,w:.92,h:.24,fn:()=>{if(!staff){snd.no();return}fn();paintStaff()}});return{...q,b,on,word}});
+// title, colour and what its Enable and Disable buttons do
+const pw=(title,color,k)=>({title,color,on:()=>mods[k],enable:()=>toggle(k,true),disable:()=>toggle(k,false)}),hm=(title,color,i)=>({title,color,on:()=>hamHeld&&wk==i,enable:()=>equipHammer(i),disable:()=>equipHammer(i)}),tl=(title,color,k)=>({title,color,on:()=>tool?.k==k,enable:()=>equip(k),disable:()=>equip(k)}),oneB=(title,color,w,k)=>({title,color,one:[w,()=>staff?ITEMS_S.find(q=>q[0]==k)[2]():snd.no()]});
+const WALL=[hm('KICK\nHAMMER','#ff4a3a',0),hm('BAN\nHAMMER','#ff8a1f',1),hm('PERMA\nBAN AXE','#ff2a6a',2),tl('BANANA\nLAUNCHER','#ffd92e','launcher'),tl('CONFETTI\nCANNON','#ff6ad5','cannon'),oneB('MEGAPHONE','#ffffff','Shout','horn'),
+ pw('MOD MENU','#d24dff','menu'),pw('FLY','#35d5ff','fly'),pw('SPEED','#ff5a2a','speed'),pw('LOW\nGRAVITY','#8fb8ff','moon'),pw('GHOST','#d8f4ff','ghost'),pw('NIGHT\nEYES','#4aff6a','night'),pw('X-RAY','#3a8aff','xray'),pw('BIG HEAD','#ffb05a','big'),
+ pw('SOLID\nGOLD','#ffcf2a','gold'),pw('PARTY\nLIGHTS','#ff4aa8','party'),pw('LIGHTS\nOUT','#9a8aff','dark'),pw('FREEZE\nMONSTERS','#7fe8ff','freeze'),oneB('MONSTERS\nHOME','#35e07a','Send','cage')];
+staffTable(scene,addProp,262.5,115.8);const items=WALL.map((q,i)=>{const[x,z,ry]=i<6?[252.05,121.6-i*2.35,Math.PI/2]:i<14?[272-(i-6)*2.62-.33,122.95,Math.PI]:[272.95,113.3+(i-14)*2.1,-Math.PI/2];return staffPanel(scene,btn,addProp,{x,z,ry,...q})});
 function toggle(k,v=!mods[k]){if(!staff)return;mods[k]=v;snd.play('power');if(k=='huge')mine.roll(v);if(k=='fly'){vel.set(0,0,0);if(v)say(xr()?'Flying. Left stick up and down, right stick forward and back.':'Flying. Space up, C down.',4)}if(k=='moon')grav=v?.28:1;if(k=='gold')dress();const t=TELL[k]?.[v?0:1];if(t)say(t,3);if(k=='menu'){if(!v)menuS.g.visible=false;say(v?xr()?'Hold your left trigger to see the menu.':'Press G to see the menu.':'Mod menu off.',4)}paintStaff()}
 function equipHammer(k=0){if(!staff){snd.no();return}if(tool)equip(tool.k);const same=hamHeld&&wk==k;hamHome();if(!same){wk=k;hammer=hams[k].g;hamOld=null;hamHeld=hands.find(h=>side(h)>0)||hands[1];say(k==0?'Hit someone with the big end to kick them.':k==1?'Hit someone to ban them for one day.':'Press B to turn on perma ban, then hit someone.',5)}snd.click();paintStaff()}
-const hamB=hams.map((h,i)=>btn({x:h.x,y:.58,z:120.62,label:'TAKE',color:0x6a35c0,w:.9,h:.24,fn:()=>equipHammer(i)}));
 function equip(k){if(tool){scene.remove(tool.g);const same=tool.k==k;tool=null;if(same){snd.click();paintStaff();return}}if(hamHeld)hamHome();const g=k=='launcher'?launcher():cannon();scene.add(g);tool={k,g,h:hands.find(h=>side(h)>0)||hands[1]};snd.click();say(xr()?'Pull the trigger to fire.':'Click to fire.',4);paintStaff()}
 function fire(k,p,d){const q=v=>Math.round(v*100)/100;fxN=[k,++fxS,q(p.x),q(p.y),q(p.z),q(d.x),q(d.y),q(d.z)]}
 function useTool(o,d){if(!tool||time<toolCd)return;toolCd=time+(tool.k=='cannon'?.8:.28);const k=tool.k=='cannon'?2:1;tool.g.updateMatrixWorld(true);const p=tool.g.localToWorld(V(0,.06,-.45)),v=xr()?V(0,0,-1).transformDirection(tool.g.matrixWorld):d.clone();toys.fire(k,p,v);fire(k,p,v);tool.kick=1;tool.h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(.7,60)}
-const menuS=scr({on:cam,w:.4,h:.42,px:640,frame:true},0,0);menuS.g.visible=false;menuS.g.children.forEach(o=>o.renderOrder=90);const staffS=scr({x:268.1,y:1.3,z:108.06,w:3.6,h:2.1,px:1240});gore.onPop=p=>snd.play('pop',p,1.4);
-function paintStaff(){hamB.forEach((b,i)=>{const on=hamHeld&&wk==i;b.set(on?'PUT BACK':'TAKE',on?0x1f9a4a:0x6a35c0)});for(const q of items){const on=q.on?.();q.b.set(q.word||(on?'PUT BACK':'TAKE'),q.word?0x2a6aa8:on?0x1f9a4a:0x8a5a2a)}
+const menuS=scr({on:cam,w:.4,h:.42,px:640,frame:true},0,0);menuS.g.visible=false;menuS.g.children.forEach(o=>o.renderOrder=90);const staffS=scr({x:270.3,y:1.3,z:108.06,w:3.6,h:2.1,px:1240});gore.onPop=p=>snd.play('pop',p,1.4);
+function paintStaff(){for(const q of items)q.paint();
  menuS.paint(s=>{s.text('Mod menu',s.W/2,40,42,'#ffd76a','center');[['Fly','fly'],['Speed','speed'],['Low gravity','moon'],['Huge gems','huge'],['Ghost','ghost'],['X-ray','xray'],['Night eyes','night'],['Big head','big'],['Gold','gold'],['Party','party'],['Lights out','dark'],['Freeze','freeze']].forEach(([n,k],i)=>s.btn(n,20+(i%2)*304,76+(i>>1)*97,296,87,()=>toggle(k),mods[k]?'#1f7a44':'#33393c','#fff',40))});
  staffS.paint(s=>{s.text('Go to',30,42,44,'#ffd76a');s.btn(mods.menu?'MOD MENU: ON':'MOD MENU: OFF',s.W-360,14,330,58,()=>toggle('menu'),mods.menu?'#1f7a44':'#5a3f22','#fff',30);const go=fn=>()=>{if(!staff||load)return;snd.play('portal');fn();zone=level.cull(eye());level.keep(zone);hud()};PORTS.forEach((p,i)=>s.btn(p.n,30+(i%2)*292,92+(i>>1)*96,282,84,go(()=>goTo(p)),'#2c3a40','#fff',26));s.btn('LOBBY',322,476,282,84,go(()=>{setMode(0)}),'#2c3a40','#fff',26);
   s.text('Players',650,112,30,'#9fb0a8');const L=pals.filter(f=>f.peer);if(!L.length)s.text('Nobody else is here.',650,170,28,'#9fb0a8');L.slice(0,7).forEach((f,i)=>s.btn(f.name,650,136+i*74,s.W-680,64,go(()=>{if(f.md!=md)setMode(f.md,true);place(V(f.e.x,0,f.e.z+.9))}),'#2a5a88','#fff',30))})}
@@ -501,7 +506,7 @@ function paintStaff(){hamB.forEach((b,i)=>{const on=hamHeld&&wk==i;b.set(on?'PUT
 function palStaff(f){const ok=staffPal(f),q=ok?f.sf:0,k=q+'|'+f.ck;if(k!==f.sfk){f.sfk=k;f.ape.head.scale.setScalar(q&2?1.9:1);const c=q&4?GOLD:rgb(String(f.ck).split(',').map(Number));f.g.traverse(o=>{if(o.isSkinnedMesh)o.material.color.copy(c)})}
  if(f.fx&&f.fx[1]!==f.fxk){const first=f.fxk===undefined;f.fxk=f.fx[1];if(!first&&ok&&f.fx.every(Number.isFinite)){const[t,,x,y,z,a,b,c]=f.fx;if(t==3){if(host)resetMons()}else if(f.md==md)toys.fire(t,V(x,y,z),V(clamp(a,-1,1),clamp(b,-1,1),clamp(c,-1,1)))}}else if(f.fxk===undefined)f.fxk=f.fx?f.fx[1]:0;
  if(f.mg&&f.mg[1]!==f.mgk){const first=f.mgk===undefined;f.mgk=f.mg[1];const m=MSG[f.mg[0]|0];if(!first&&ok&&m){snd.play('horn');say(`STAFF ${f.name}: ${m}`,8)}}else if(f.mgk===undefined)f.mgk=f.mg?f.mg[1]:0}
-let partyOn=false;const tintT=V(1,1,1);function staffStep(dt,e){toys.step(dt);for(const q of items)if(q.m.userData.spin&&q.g.visible)q.m.rotation.y+=dt;
+let partyOn=false;const tintT=V(1,1,1);function staffStep(dt,e){toys.step(dt);
  if(tool){const g=tool.g;tool.kick=Math.max(0,(tool.kick||0)-dt*6);g.position.copy(tool.h.pos);if(xr()){tool.h.h.group.getWorldQuaternion(g.quaternion);const t=tool.h.ca>.7;if(t&&!tool.was)useTool();tool.was=t}else g.quaternion.setFromEuler(new T.Euler(P.pitch+tool.kick*.25,P.yaw,0,'YXZ'));g.visible=!crashed&&!scare}
  let party=mods.party,dark=mods.dark;for(const f of pals)if(f.peer&&staffPal(f)){if(f.sf&8)party=true;if(f.sf&16)dark=true}partyOn=party&&!inRound;const h=time*.55;party?tintT.set(.55+.75*Math.sin(h*6.283),.55+.75*Math.sin(h*6.283+2.09),.55+.75*Math.sin(h*6.283+4.19)):tintT.setScalar(1);if(dark)tintT.multiplyScalar(.16);if(mods.night)tintT.set(tintT.x*1.2+.5,tintT.y*1.5+1.1,tintT.z*1.2+.5);U.tint.value.lerp(tintT,Math.min(1,dt*(party?9:4)));if((staffStep.t=(staffStep.t||0)-dt)<0&&staffS.g.visible){staffStep.t=1;paintStaff();paintTags()}}
 function menuStep(e){const h=xr()&&hands.find(h=>side(h)<0),v=staff&&mods.menu&&(xr()?h&&h.ca>.7&&!grab:key.KeyG);menuS.g.visible=!!v;if(!v)return;if(xr()){const p=h.pos.clone().add(V(0,.24,0));cam.worldToLocal(p);menuS.g.position.copy(p);const q=e.clone();cam.worldToLocal(q);menuS.g.lookAt(e)}else{menuS.g.position.set(-.18,-.02,-.62);menuS.g.rotation.set(0,.25,0)}}
@@ -518,17 +523,17 @@ function power(){const e=eye(),k=KIND().kind,p=POW[k];if(time<powT){snd.no();ret
  powT=time+p[1]}
 let leap=0;const fast=()=>time<boost?1.75:1;
 function useKey(){if(shift())return;const e=eye();if(look3()){power();return}
- if(staff&&(hamHeld||e.distanceTo(HAM)<3))equipHammer(hamHeld?wk:clamp(Math.round((e.x-262.75)/1.25),0,2))}
+ if(staff&&(hamHeld||e.distanceTo(HAM)<3))equipHammer(hamHeld?wk:clamp(Math.round((e.x-261.2)/1.3),0,2))}
 
 // ---------- reports, bans and bad words ----------
 const bans=()=>window.claude?.bans;let reports=[];try{const q=JSON.parse(store('s9reports')||'[]');if(Array.isArray(q))reports=q.filter(q=>q&&typeof q=='object').slice(0,30)}catch(e){}
-const repS=scr({x:255,y:1.3,z:108.06,w:3.2,h:2.1,px:1120}),banS=scr({x:251.35,y:1.3,z:108.06,w:3.2,h:2.1,px:1120});let repN=0,banN=0;
+const repS=scr({x:257.9,y:1.3,z:108.06,w:3.2,h:2.1,px:1120}),banS=scr({x:254.2,y:1.3,z:108.06,w:3.2,h:2.1,px:1120});let repN=0,banN=0;
 const keepReports=()=>{store('s9reports',JSON.stringify(reports));paintReports()};
 function report(n,fid,w,by){fid=String(fid||'').slice(0,24);if(bans()?.has(fid)||reports.some(q=>q.fid==fid&&q.w==w&&q.by==by))return;reports.unshift({n:String(n).slice(0,14),id:pid(fid),fid,w,by:String(by).slice(0,14)});reports.length=Math.min(reports.length,30);keepReports()}
 // A ban is signed with the owner's key and passed on by every player's game, so it holds even when no staff are around
 async function banThem(fid,n,why,on=true){if(!staff)return;if(isStaff(fid)){snd.no();say('You can not ban staff.',3);return}if(!bans()){snd.no();say('Bans do not work in this view.',4);return}try{await bans().set(fid,n,why,on);snd.play('horn');say(on?`${n} is banned ${why>9?'for one day':'forever'} for ${WHY(why).toLowerCase()}.`:`${n} is not banned any more.`,5);if(on){reports=reports.filter(q=>q.fid!=fid&&q.id!=pid(fid));keepReports()}paintBans()}catch(e){snd.no();say('To ban, type the owner code on the lobby computer first (CODE tab).',6)}}
 // ---------- staff tags: only the owner can hand them out ----------
-const roles=()=>window.claude?.roles,tagS=scr({x:273.4,y:1.3,z:108.06,w:3.4,h:2.1,px:1180});let tagN=0;
+const roles=()=>window.claude?.roles,tagS=scr({x:266.4,y:1.3,z:108.06,w:3.4,h:2.1,px:1180});let tagN=0;
 async function giveTag(fid,n,k){try{await roles().set(fid,n,k,k>0);snd.play('ding');say(k?`${n} is now ${TAGS[k][0]}.`:`${n} has no tag any more.`,4);paintTags();paintBoards()}catch(e){snd.no();say('Only the owner can do that. Type the owner code on the CODE tab first.',6)}}
 function paintTags(){const L=pals.filter(f=>f.peer&&f.fid).map(f=>({n:f.name,id:f.fid,on:1}));for(const e of roles()?.list()||[])if(e.why<4&&!L.some(q=>pid(q.id)==pid(e.id)))L.push({n:e.name,id:e.id});tagN=clamp(tagN,0,Math.max(0,L.length-1));tagS.paint(s=>{s.text('Staff tags',28,42,44,'#d9b4ff');pages(s,L.length,5,tagN,v=>{tagN=v;paintTags()});if(!L.length)s.text('Nobody else is here.',s.W/2,360,36,'#9fb0a8','center');L.slice(tagN,tagN+5).forEach((q,i)=>{const y=84+i*128,k=tagOf(q.id);s.g.fillStyle='#17111f';s.g.fillRect(20,y,s.W-40,120);s.text(q.n,40,y+36,36,'#fff','left',300);s.text('ID '+pid(q.id)+(q.on?'':'  (offline)'),40,y+84,24,'#8fa69b');if(k==4){s.text('OWNER',s.W-60,y+60,40,TAGS[4][1],'right');return}[['NO TAG',0],['MOD',1],['ADMIN',2],['HEAD STAFF',3]].forEach(([t,v],j)=>s.btn(t,380+j*194,y+26,184,68,()=>{snd.click();giveTag(q.id,q.n,v)},k==v?(v?['','#12804a','#b0600c','#b01a38'][v]:'#4a545a'):'#26202e',v?TAGS[v][1]:'#fff',28))})})}
 const tagW=()=>roles()?roles().on(()=>{paintTags();paintBoards();if(booted&&!staff&&isStaff(self.id)){staff=true;topUp();level.staffDoor.set(false);labels();hud();say(`You are now ${TAGS[tagOf(self.id)][0]}. The staff room is open.`,7)}}):setTimeout(tagW,1500);queueMicrotask(tagW);
