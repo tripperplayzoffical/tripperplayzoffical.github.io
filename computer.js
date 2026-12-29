@@ -3,7 +3,7 @@ import * as T from 'three';
 const P=.082,KEYS=[];
 const row=(s,y,x0)=>[...s].forEach((k,i)=>KEYS.push({k,x:x0+i*P,y,w:.072}));
 row('1234567890',.164,-.53);row('QWERTYUIOP',.082,-.53);row('ASDFGHJKL',0,-.49);row('ZXCVBNM',-.082,-.45);
-KEYS.push({k:'DEL',x:.165,y:-.082,w:.15},{k:'SPACE',x:-.245,y:-.164,w:.38},{k:'ENTER',x:.13,y:-.164,w:.22});
+KEYS.push({k:'DEL',x:.165,y:-.082,w:.15},{k:'ENTER',x:-.12,y:-.164,w:.5});
 [['NAME','#d9e6df'],['COLOR','#d9e6df'],['CODE','#d9e6df'],['FRIENDS','#d9e6df']].forEach(([k,c],i)=>KEYS.push({k,c,side:1,x:.45,y:.164-i*.082,w:.23}));
 export const rgb=a=>{const f=v=>Math.max(.07,v/9);return new T.Color().setRGB(f(a[0]),f(a[1]),f(a[2]),T.SRGBColorSpace)};
 export class Computer{
@@ -22,7 +22,7 @@ export class Computer{
  // a ray from the eye through the crosshair or the pointer
  aim(o,d){const a=o.clone().applyMatrix4(this.inv),b=o.clone().add(d).applyMatrix4(this.inv).sub(a);if(b.z>-.01)return null;const t=(.024-a.z)/b.z;if(t<0||t>3)return null;return this.at(a.x+b.x*t,a.y+b.y*t)}
  // a fingertip: must lift off before it can press again
- poke(i,tip){const p=tip.clone().applyMatrix4(this.inv),over=Math.abs(p.x)<.63&&Math.abs(p.y)<.24;if(!over||p.z>.055){this.arm[i]=true;return false}if(p.z<.03&&p.z>-.12&&this.arm[i]){const k=this.at(p.x,p.y,.004);if(k){this.arm[i]=false;this.press(k.k);return true}}return false}
+ poke(i,tip){const p=tip.clone().applyMatrix4(this.inv),over=Math.abs(p.x)<.63&&Math.abs(p.y)<.24;if(!over||p.z>.055){this.arm[i]=true;return false}if(p.z<.035&&p.z>-.25&&this.arm[i]){const k=this.at(p.x,p.y,.004);if(k){this.arm[i]=false;this.press(k.k);return true}}return false}
  press(n){const k=KEYS.find(k=>k.k==n);if(!k)return;k.d=1;this.place(k);this.click();const w=this.who;
   if(n=='NAME'||n=='COLOR'||n=='CODE'||n=='FRIENDS')this.tab=n;else if(n=='ENTER'){this.typing=false;if(this.tab=='CODE')this.join(this.code)}
   else if(this.tab=='FRIENDS'){const f=/^\d$/.test(n)&&this.friends()[+n-1];if(f&&f.on)this.join(f.c)}

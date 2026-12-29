@@ -7,6 +7,13 @@ export function text(w,h,t,o={}){const c=document.createElement('canvas');c.widt
 export class Button{constructor(p,{x,y,z,ry=0,label,color=0xc4281a,w=.5,h=.2,fn}){this.g=new T.Group();this.g.position.set(x,y,z);this.g.rotation.y=ry;p.add(this.g);mesh(new T.BoxGeometry(w+.07,h+.07,.05),mat(0x15191a),this.g,0,0,-.03);this.cap=mesh(new T.BoxGeometry(w,h,.05),mat(color,{emissive:color,emissiveIntensity:.35}),this.g,0,0,.015);this.t=text(w*.94,h*.86,label);this.t.position.z=.027;this.cap.add(this.t);Object.assign(this,{w,h,fn,d:0,armed:[1,1]});this.g.updateMatrixWorld(true);this.inv=this.g.matrixWorld.clone().invert()}
  set(label,color){this.t.write(label);this.cap.material.color.set(color);this.cap.material.emissive.set(color)}
  press(){this.d=1;this.fn(this)}
+ // how far off centre a hand point is on this button, or 99 when it isn't on it
+ over(p){const q=p.clone().applyMatrix4(this.inv);return Math.abs(q.x)<this.w/2+.04&&Math.abs(q.y)<this.h/2+.04&&q.z<.075&&q.z>-.3?Math.max(Math.abs(q.x)/this.w,Math.abs(q.y)/this.h):99}
+ // a hand still close by has not let go yet
+ close(p){const q=p.clone().applyMatrix4(this.inv);return Math.abs(q.x)<this.w/2+.1&&Math.abs(q.y)<this.h/2+.1&&q.z<.13&&q.z>-.35}
+ // no words, just light
+ glow(){this.t.visible=false;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.4,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);this.cap.material=new T.MeshBasicMaterial({fog:false});this.halo=new T.Mesh(new T.PlaneGeometry(this.w*3.2,this.h*3.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));this.halo.position.z=.046;this.g.add(this.halo);return this}
+ shine(c){this.cap.material.color.set(c).multiplyScalar(2.2);this.halo.material.color.set(c).multiplyScalar(.75)}
  step(dt){this.d=Math.max(0,this.d-dt*5);this.cap.position.z=.015-this.d*.03}
  aim(o,d){const a=o.clone().applyMatrix4(this.inv),b=o.clone().add(d).applyMatrix4(this.inv).sub(a);if(b.z>-.01)return 99;const t=(.04-a.z)/b.z;return t>0&&t<3.4&&Math.abs(a.x+b.x*t)<this.w/2+.04&&Math.abs(a.y+b.y*t)<this.h/2+.04?t:99}
  poke(i,tip){const p=tip.clone().applyMatrix4(this.inv),on=Math.abs(p.x)<this.w/2+.05&&Math.abs(p.y)<this.h/2+.05&&p.z<.07&&p.z>-.16;if(on&&this.armed[i]){this.armed[i]=0;this.press();return true}if(!on&&(p.z>.12||Math.abs(p.x)>this.w||Math.abs(p.y)>this.h))this.armed[i]=1;return false}}
@@ -61,7 +68,7 @@ export function makeHammer(kind=0){const g=new T.Group(),h=new T.Group();h.posit
   mesh(new T.CylinderGeometry(.022,.027,.95,14),kind?mat(0x2a2d33,{metalness:.5}):mat(0x6d4524,{roughness:.8}),g,0,0,-.32,o=>o.rotation.x=Math.PI/2);for(let i=0;i<5;i++)mesh(new T.TorusGeometry(.028,.007,6,16),mat(kind?0xf0b818:0x1c1f22),g,0,0,.1-i*.035);
   // the big part lies on its side
   h.rotation.z=Math.PI/2;mesh(new T.BoxGeometry(S,L,S),body,h);for(const s of[-1,1]){mesh(new T.BoxGeometry(S*1.12,L*.16,S*1.12),edge,h,0,s*L*.44,0);if(kind)for(let i=0;i<5;i++)mesh(new T.ConeGeometry(.024,.07,8),mat(0xd8dde0,{metalness:.8,roughness:.2}),h,(i%2?1:-1)*(i?S*.28:0),s*(L*.52+.03),(i>2?1:-1)*(i?S*.28:0),o=>o.rotation.z=s<0?Math.PI:0)}
-  const m=neon(kind?0xff9a08:0xff1408,1.35),Y=A3(0,1,0);for(const[n,flip]of[[A3(1,0,0),1],[A3(-1,0,0),-1],[A3(0,0,-1),1],[A3(0,0,1),1]]){const t=blocks(kind?'BAN':'KICK',S*.6,m,.022);t.scale.setScalar(Math.min(1,L*.68/t.userData.w));t.scale.z=1;h.add(lay(t,Y.clone().multiplyScalar(flip),n,n.clone().multiplyScalar(S/2)))}
+  const m=neon(kind?0xff9a08:0xff1408,1.35),Y=A3(0,1,0);for(const[n,flip]of[[A3(1,0,0),-1],[A3(-1,0,0),1],[A3(0,0,-1),-1],[A3(0,0,1),-1]]){const t=blocks(kind?'BAN':'KICK',S*.6,m,.022);t.scale.setScalar(Math.min(1,(kind?L*.68:S*.96)/t.userData.w));t.scale.z=1;h.add(lay(t,kind?Y.clone().multiplyScalar(flip):Y.clone().cross(n),n,n.clone().multiplyScalar(S/2)))}
   g.userData.pts=[-.22,-.11,0,.11,.22].map(y=>A3(0,y*k,0));return g}
  // the axe: a machine with a blade
  const st=mat(0xc4ccd2,{metalness:.8,roughness:.22}),dk=mat(0x1b2026,{metalness:.6,roughness:.35}),li=neon(0x2ad8ff,.5),bl=neon(0x2ad8ff,.35);g.userData.lights=[li,bl];
@@ -69,7 +76,7 @@ export function makeHammer(kind=0){const g=new T.Group(),h=new T.Group();h.posit
  mesh(new T.BoxGeometry(.15,.19,.2),dk,h);mesh(new T.CylinderGeometry(.062,.062,.17,20),st,h,0,0,0,o=>o.rotation.z=Math.PI/2);mesh(new T.CylinderGeometry(.036,.036,.18,20),li,h,0,0,0,o=>o.rotation.z=Math.PI/2);
  const s=new T.Shape();[[.07,-.09],[.2,-.2],[.31,-.25],[.36,-.12],[.375,0],[.36,.12],[.31,.25],[.2,.2],[.07,.09]].forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const bg=new T.ExtrudeGeometry(s,{depth:.028,bevelSize:.018,bevelThickness:.014,bevelSegments:2});bg.translate(0,0,-.014);
  const bd=mesh(bg,st,h);bd.rotation.set(0,Math.PI/2,Math.PI/2,'YXZ');bd.rotation.set(0,0,0);bd.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(A3(0,1,0),A3(0,0,1),A3(1,0,0)));
- for(const sx of[-1,1]){const e=A3(sx,0,0);h.add(lay(blocks('PERMA',.055,bl,.008),A3(0,0,-sx),e,A3(sx*.029,.262,0)));h.add(lay(blocks('BAN',.075,bl,.008),A3(0,0,-sx),e,A3(sx*.029,.175,0)));for(const z of[-.15,.15])mesh(new T.CylinderGeometry(.014,.014,.07,6),dk,h,0,.13,z*.6,o=>o.rotation.z=Math.PI/2)}
+ for(const sx of[-1,1]){const e=A3(sx,0,0);h.add(lay(blocks('PERMA',.04,bl,.008),A3(0,1,0),e,A3(sx*.029,.235,sx*.045)));h.add(lay(blocks('BAN',.062,bl,.008),A3(0,1,0),e,A3(sx*.029,.235,-sx*.03)));for(const z of[-.15,.15])mesh(new T.CylinderGeometry(.014,.014,.07,6),dk,h,0,.13,z*.6,o=>o.rotation.z=Math.PI/2)}
  for(let i=0;i<9;i++){const a=(i-4)*.13;mesh(new T.ConeGeometry(.012,.034,4),st,h,0,.385-Math.abs(i-4)*.006,(i-4)*.053,o=>o.rotation.x=a*.6)}
  mesh(new T.BoxGeometry(.09,.1,.09),dk,h,0,-.13,0);mesh(new T.ConeGeometry(.04,.13,6),st,h,0,-.24,0,o=>o.rotation.x=Math.PI);
  g.userData.pts=[-.2,.1,.22,.34].map(y=>A3(0,y,0)).concat([A3(0,.3,-.18),A3(0,.3,.18)]);return g}
@@ -95,6 +102,8 @@ export class Screen{constructor(parent,{x=0,y=0,z=0,ry=0,rx=0,w,h,px=1024,frame=
  local(p){this.g.updateWorldMatrix(true,false);return p.applyMatrix4(this.inv.copy(this.g.matrixWorld).invert())}
  find(x,y){const u=(x/this.w+.5)*this.cv.width,v=(.5-y/this.h)*this.cv.height;return this.areas.find(a=>u>a.x-4&&u<a.x+a.w+4&&v>a.y-4&&v<a.y+a.h+4)}
  aim(o,d){const a=this.local(o.clone()),b=this.local(o.clone().add(d)).sub(a);this.hot=null;if(b.z>-.01)return 99;const t=-a.z/b.z;if(t<0||t>5)return 99;this.hot=this.find(a.x+b.x*t,a.y+b.y*t);return this.hot?t:99}
+ over(p){const q=this.local(p.clone());return q.z<.04&&q.z>-.25?this.find(q.x,q.y):null}
+ close(p){const q=this.local(p.clone());return q.z<.09&&q.z>-.3&&Math.abs(q.x)<this.w/2+.06&&Math.abs(q.y)<this.h/2+.06}
  press(){const h=this.hot;this.hot=null;h?.fn()}
  poke(i,tip){const p=this.local(tip.clone());if(Math.abs(p.x)>this.w/2+.05||Math.abs(p.y)>this.h/2+.05||p.z>.06){this.armed[i]=1;return false}if(p.z<.025&&p.z>-.16&&this.armed[i]){const a=this.find(p.x,p.y);this.armed[i]=0;if(a){a.fn();return true}}return false}}
 export function machine(scene,x,z,title,c,ry=0){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);mesh(new T.BoxGeometry(1.9,2.3,.7),mat(c,{metalness:.25,roughness:.4}),g,0,1.15,0);mesh(new T.BoxGeometry(1.96,.12,.76),mat(0x15191a),g,0,.06,0);mesh(new T.BoxGeometry(1.96,.1,.76),mat(0x15191a),g,0,2.3,0);const t=text(1.8,.3,title,{bg:'#0d1213',fg:'#ffd76a'});t.position.set(0,2.52,.3);g.add(t);const s=new Screen(g,{y:1.2,z:.37,w:1.6,h:1.7,px:760});return{g,s}}
