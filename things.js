@@ -9,8 +9,8 @@ export class Button{constructor(p,{x,y,z,ry=0,label,color=0xc4281a,w=.5,h=.2,fn}
  press(){this.d=1;this.fn(this)}
  // how far off centre a hand point is on this button, or 99 when it isn't on it
  over(p){const q=p.clone().applyMatrix4(this.inv);return Math.abs(q.x)<this.w/2+.04&&Math.abs(q.y)<this.h/2+.04&&q.z<.075&&q.z>-.3?Math.max(Math.abs(q.x)/this.w,Math.abs(q.y)/this.h):99}
- // a hand still close by has not let go yet
- close(p){const q=p.clone().applyMatrix4(this.inv);return Math.abs(q.x)<this.w/2+.1&&Math.abs(q.y)<this.h/2+.1&&q.z<.13&&q.z>-.35}
+ // sliding along to the button next door doesn't count: the hand has to pull back first
+ close(p){const q=p.clone().applyMatrix4(this.inv);return Math.abs(q.x)<this.w/2+.45&&Math.abs(q.y)<this.h/2+.6&&q.z<.1&&q.z>-.35}
  // no words, just light
  glow(){this.t.visible=false;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.4,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);this.cap.material=new T.MeshBasicMaterial({fog:false});this.halo=new T.Mesh(new T.PlaneGeometry(this.w*3.2,this.h*3.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));this.halo.position.z=.046;this.g.add(this.halo);return this}
  shine(c){this.cap.material.color.set(c).multiplyScalar(2.2);this.halo.material.color.set(c).multiplyScalar(.75)}
