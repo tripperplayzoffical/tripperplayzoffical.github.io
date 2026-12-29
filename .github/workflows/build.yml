@@ -16,7 +16,10 @@ jobs:
       - name: Is a new APK needed
         run: |
           # game updates reach installed apps by themselves; run this by hand (Run workflow) for a new APK
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! gh release view --json assets -q '.assets[].name' | grep -q BABOON-BUNKER.apk; then echo "APK=yes" >> "$GITHUB_ENV"; fi
+          HAVE=$(gh release view --json assets -q '.assets[].name' || true)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! echo "$HAVE" | grep -q '\.apk$'; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=all" >> "$GITHUB_ENV"
+          # a new game only builds its own APK and joins the newest release, so the other APKs stay exactly as they are
+          elif ! echo "$HAVE" | grep -q FERAL-BASE.apk; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=FERAL-BASE.apk" >> "$GITHUB_ENV"; fi
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: actions/setup-node@v4
@@ -50,7 +53,7 @@ jobs:
           f=os.path.expanduser('~/key/fp');new=[open(f).read().strip()] if os.path.exists(f) else []
           prints=new+['21:9A:9E:96:90:37:73:9B:DE:49:C8:AB:2C:5E:6C:49:B6:DF:ED:62:AB:B1:8C:1E:2F:D6:3C:C1:73:3C:66:C3','43:C2:C1:56:FF:3A:D4:FC:7A:07:16:8D:36:93:19:8D:14:AA:CE:4A:6D:B3:8C:B8:E0:DB:50:62:96:F7:C1:F0']+re.findall(r'(?:[0-9A-F]{2}:){31}[0-9A-F]{2}',open('/tmp/old.json').read())
           prints=list(dict.fromkeys(prints))[:30]
-          json.dump([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":p,"sha256_cert_fingerprints":prints}} for p in("com.deadstock.game","com.deadstock.og","com.deadstock.beta","com.sublevelnine.game","com.baboonbunker.game")],open('/tmp/site/.well-known/assetlinks.json','w'))
+          json.dump([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":p,"sha256_cert_fingerprints":prints}} for p in("com.deadstock.game","com.deadstock.og","com.deadstock.beta","com.sublevelnine.game","com.baboonbunker.game","com.feralbase.game")],open('/tmp/site/.well-known/assetlinks.json','w'))
           P
           tar --dereference --hard-dereference -cf /tmp/artifact.tar -C /tmp/site .
       - uses: actions/upload-artifact@v4
@@ -72,6 +75,7 @@ jobs:
           export BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW"
           # package | file | name under the icon | page it opens
           while IFS='|' read -r PKG FILE NAME DIR; do
+          [ "$ONLY" = all ] || [ "$ONLY" = "$FILE" ] || continue
           mkdir -p ~/app/$PKG && cd ~/app/$PKG && cp ../key.p12 key.p12
           cat > twa-manifest.json <<J
           {"packageId":"$PKG","host":"$HOST","name":"$NAME","launcherName":"$NAME","display":"standalone","orientation":"landscape","themeColor":"#0B1012","themeColorDark":"#0B1012","navigationColor":"#0B1012","navigationColorDark":"#0B1012","navigationDividerColor":"#0B1012","navigationDividerColorDark":"#0B1012","backgroundColor":"#0B1012","enableNotifications":false,"startUrl":"$DIR","iconUrl":"https://$HOST${DIR}icon-512.png","maskableIconUrl":"https://$HOST${DIR}icon-512.png","splashScreenFadeOutDuration":300,"signingKey":{"path":"./key.p12","alias":"s9"},"appVersionName":"$GITHUB_RUN_NUMBER","appVersionCode":$GITHUB_RUN_NUMBER,"shortcuts":[],"generatorApp":"bubblewrap-cli","webManifestUrl":"https://$HOST${DIR}manifest.webmanifest","fallbackType":"customtabs","features":{},"minSdkVersion":29,"isChromeOSOnly":false,"isMetaQuest":true,"horizonOSAppMode":"immersive","fullScopeUrl":"https://$HOST/","additionalTrustedOrigins":[],"retainedBundles":[],"fingerprints":[]}
@@ -84,10 +88,13 @@ jobs:
           com.deadstock.og|DEADSTOCK-OG.apk|Deadstock OG|/og/
           com.deadstock.beta|DEADSTOCK-Beta-Build.apk|Deadstock Beta Build|/beta/
           com.baboonbunker.game|BABOON-BUNKER.apk|Baboon Bunker|/baboon/
+          com.feralbase.game|FERAL-BASE.apk|Feral Base|/feral/
           L
       - uses: actions/upload-artifact@v4
         if: env.APK == 'yes'
         with: {name: Deadstock-apks, path: '*.apk', if-no-files-found: error}
       - name: Make the download link
         if: env.APK == 'yes'
-        run: gh release create "v$GITHUB_RUN_NUMBER" DEADSTOCK.apk DEADSTOCK-OG.apk DEADSTOCK-Beta-Build.apk BABOON-BUNKER.apk --title "Deadstock and Baboon Bunker $GITHUB_RUN_NUMBER" --notes "Four separate apps. BABOON-BUNKER is its own game. DEADSTOCK is the main game, DEADSTOCK-OG is the update before it, DEADSTOCK-Beta-Build is the first version. Turn on Developer Mode and install them with SideQuest." --latest
+        run: |
+          if [ "$ONLY" != all ]; then gh release upload "$(gh release view --json tagName -q .tagName)" "$ONLY" --clobber; exit 0; fi
+          gh release create "v$GITHUB_RUN_NUMBER" DEADSTOCK.apk DEADSTOCK-OG.apk DEADSTOCK-Beta-Build.apk BABOON-BUNKER.apk FERAL-BASE.apk --title "Deadstock, Baboon Bunker and Feral Base $GITHUB_RUN_NUMBER" --notes "Five separate apps. FERAL-BASE and BABOON-BUNKER are their own games. DEADSTOCK is the main game, DEADSTOCK-OG is the update before it, DEADSTOCK-Beta-Build is the first version. Turn on Developer Mode and install them with SideQuest." --latest
