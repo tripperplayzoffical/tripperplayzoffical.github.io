@@ -3,7 +3,7 @@ import * as T from 'three';
 import {loadPack,got} from './pack.js';
 import {buildLevel,topAt,MAP,ZONES,zoneAt,SAFE,cellAt,COLS,ROWS,C,H,ROOMS} from './level.js';
 import {makeMaterials,U} from './materials.js';
-import {makeCreature,makeHand,makeForearm} from './creatures.js';
+import {makeCreature,makeHand,makeForearm,chimpReady} from './creatures.js';
 import {Sound} from './sound.js';
 import {makePost} from './post.js';
 import {Computer,rgb} from './computer.js';
@@ -34,7 +34,7 @@ const earlySet=window.earlyVR?.then(async s=>{if(!s||booted)return;try{await ren
 const scene=new T.Scene();scene.background=new T.Color(0x0a0c0a);scene.fog=new T.FogExp2(0x121812,.026);
 const cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.04,90),rig=new T.Group();rig.add(cam);scene.add(rig);
 let ratio=Math.min(devicePixelRatio,1.5);
-await step('Unlocking the bunker…',12);await Promise.all([loadPack(),Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
+await step('Unlocking the bunker…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
 await step('Welding the big pipe…',40);const level=buildLevel(scene,mats);
 await step('Waking them up…',58);
 // br: which brain it uses. vo: whose voice
@@ -315,7 +315,7 @@ const board=scr({x:74.93,y:1.55,z:119.6,ry:-Math.PI/2,w:3.2,h:2.1,px:1000});
 function paintBoard(){const L=[{n:self.name.trim()||'BABOON',f:self.id,me:1},...pals.filter(f=>f.peer).map(f=>({n:f.name,f:f.fid,p:f.peer}))];board.paint(s=>{s.text('WHO IS HERE',40,46,46,'#ffd23a');s.text(`${L.length} of ${CAP}`,s.W-40,46,34,'#9fb0a8','right');L.slice(0,9).forEach((q,i)=>{const y=88+i*62,t=TAGS[tagOf(q.f)];s.g.fillStyle='#152024';s.g.fillRect(24,y,s.W-48,54);s.text(q.n,44,y+28,34,'#fff','left',330);if(t)s.text(t[0],390,y+28,28,t[1]);if(q.me)s.text('You',s.W-44,y+28,30,'#7dffb8','right');else if(staff){s.btn('KICK',s.W-360,y+5,150,44,()=>{net.kick(q.p).then(()=>say(q.n+' was kicked.',4),()=>say('Type the owner code at the computer first.',5));snd.click()},'#8a5a10');s.btn('BAN',s.W-196,y+5,150,44,()=>{if(tagOf(q.f)){snd.no();say('You cannot ban staff.',4);return}bans()?.set(q.f,q.n,4,true).then(()=>say(q.n+' is banned.',4),()=>say('Type the owner code at the computer first.',5));snd.click()},'#8e1f14')}else s.text(pid(q.f),s.W-44,y+28,28,'#9fb0a8','right')})})}
 function labels(){paintShop();paintBoard()}
 // how to play, on the wall
-{const m=text(5.2,1.3,'1. Find the SEWER KEY in the offices\n2. Ride the SHAFT elevator to the sewers\n3. Find the VAULT KEY and get the gold',{bg:'#10181a',fg:'#e8edda'});m.position.set(68.6,2.1,128.94);m.rotation.y=Math.PI;scene.add(m);addProp(m,68.6,128.9)}
+{{const t=text(2.6,.2,'Player model by FlexoFrogVR',{bg:'#0d1213',fg:'#5dff8a'});t.position.set(69.6,3.0,111.08);scene.add(t);addProp(t,69.6,111.1)}const m=text(5.2,1.3,'1. Find the SEWER KEY in the offices\n2. Ride the SHAFT elevator to the sewers\n3. Find the VAULT KEY and get the gold',{bg:'#10181a',fg:'#e8edda'});m.position.set(68.6,2.1,128.94);m.rotation.y=Math.PI;scene.add(m);addProp(m,68.6,128.9)}
 
 // ---------- things you can pick up. Everyone sees the same ones ----------
 const side=h=>xr()?(h.src?.handedness=='left'?-1:1):h.s;
