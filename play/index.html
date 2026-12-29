@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Feral Base</title>
+<meta name="description" content="A horror ape game for your browser and Quest headset. Loot a dead air base with friends and get back to camp.">
+<meta property="og:title" content="Feral Base"><meta property="og:description" content="Loot a dead air base. Get back before they hear you."><meta property="og:image" content="https://tripperplayzoffical.github.io/play/camp.jpg">
+<link rel="icon" href="../feral/icon-192.png"><meta name="theme-color" content="#0b1012">
+<style>
+@font-face{font-family:'Saira Stencil One';src:url(../fonts/stencil.ttf);font-display:swap}
+@font-face{font-family:Saira;src:url(../fonts/saira.ttf);font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--ink:#e6ebe4;--dim:#b0bab2;--go:#c94c0e}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1012;color:var(--ink);font:18px/1.55 Saira,system-ui,sans-serif}
+a{color:inherit}a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+header{min-height:min(100svh,900px);display:flex;align-items:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(0deg,#0b1012 2%,#0b1012b8 38%,#0b101200 75%),url(camp.jpg) center/cover #0b1012}
+h1{font:400 clamp(54px,12vw,150px)/.9 "Saira Stencil One",Impact,sans-serif;margin:0 0 14px}
+header p{max-width:40ch;margin:0 0 24px;font-size:clamp(18px,2.2vw,22px)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.b{display:inline-flex;align-items:center;min-height:56px;padding:10px 26px;border-radius:2px;background:#26302b;font-weight:600;text-decoration:none}
+.b:hover{background:#3a4740}.play{background:var(--go);color:#fff;font-size:24px;font-weight:700;padding:12px 56px}.play:hover{background:#b0400a}
+main{padding:clamp(28px,5vw,64px) clamp(20px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:36px;max-width:1200px}
+h2{font-size:22px;line-height:1.25;margin:0 0 8px}main p{margin:0;color:var(--dim);max-width:46ch}
+footer{padding:0 clamp(20px,5vw,64px) 40px;color:var(--dim);font-size:15px}
+</style></head><body>
+<header><div>
+<h1>Feral Base</h1>
+<p>Loot a dead air base with your friends. Get back to camp before the monsters hear you.</p>
+<div class="row"><a class="b play" href="../feral/">Play</a><a class="b" href="https://github.com/tripperplayzoffical/tripperplayzoffical.github.io/releases/latest/download/FERAL-BASE.apk">Get the Quest APK</a></div>
+</div></header>
+<main>
+<section><h2>In your browser</h2><p>Press Play. WASD moves, the mouse looks, E picks things up and F is your light.</p></section>
+<section><h2>On your Quest</h2><p>Open this page in the headset browser, press Play, then choose Play in VR. Or install the APK with SideQuest.</p></section>
+<section><h2>With friends</h2><p>Send them this page. Everyone who presses Play can join the same base.</p></section>
+</main>
+<footer>Loud jumpscares and blood. Player model: <a href="https://sketchfab.com/3d-models/chaotic-chimps-player-model-1b044630a228441b9f340321b18dc514">Chaotic Chimps Player Model</a> by FlexoFrogVR, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed to fit this game.</footer>
+</body></html>
