@@ -1,7 +1,7 @@
 // Purplefishes Gorilla Terror: swing, climb and keep the Spark away from the monsters. Alone or with friends, in a browser or in VR.
 import * as T from 'three';
 import {loadPack,got} from './pack.js';
-import {makeMutant,freeMutant,MUTANTS,ALL} from './mutants.js';
+import {makeMutant,freeMutant,fitOf,MUTANTS,ALL} from './mutants.js';
 import {buildLevel,topAt,MAP,ZONES,zoneAt,SAFE,OUT,cellAt,COLS,ROWS,C,H,ROOMS,W,PY,NAMES,ORDER,HUE} from './level.js';
 import {makeMaterials,U} from './materials.js';
 import {makeCreature,makeHand,makeForearm,chimpReady} from './creatures.js';
@@ -57,7 +57,7 @@ const mods={};const saved=/^([0-9])([0-9])([0-9])$/.exec(store('s9rgb')||''),sel
 const save=()=>{store('s9save',JSON.stringify({gold:self.gold,own:self.own,wear:self.wear,keys:self.keys,friends:self.friends,id:self.id}));store('s9rgb',self.rgb.join(''));store('s9name',self.name)};const pid=i=>{const t=String(i||'').toUpperCase().replace(/[^A-Z0-9]/g,'').padEnd(8,'0');return t.slice(0,4)+'-'+t.slice(4,8)},fmt=n=>Math.round(n).toLocaleString('en-US');save();
 const GOLDC=new T.Color(1.9,1.25,.3);const dress=()=>{const c=mods.gold?GOLDC:rgb(self.rgb);for(const h of hands)for(const o of[h.h.group,h.f])o.traverse(m=>{if(m.isSkinnedMesh)m.material.color.copy(c)});for(const h of hands)wearing(h.h.group,[self.wear[2]])};
 // stand-ins for things only the other game has, so the shared pieces run as they are
-const limbs=0,look3=()=>false,KIND=()=>({eye:1.12,boost:1}),fast=()=>1.4,held=()=>false;let heldBy=null,ogT=0,boost=-1,leap=0;
+const limbs=0,look3=()=>false,KIND=()=>({eye:1.12,boost:1}),fast=()=>1,held=()=>false;let heldBy=null,ogT=0,boost=-1,leap=0;
 
 // ---------- headlamp and dust ----------
 const lamp=new T.SpotLight(0xffecd0,0,30,.62,.6,.75);
@@ -104,7 +104,7 @@ function hud(){$('obj').textContent=`${fmt(self.gold)} shiny stones\n${NAMES[W.m
 
 // ---------- coming and going ----------
 const alone=()=>!net.on||!net.others().length,myId=()=>net.on&&net.me()||'me',roles=()=>window.claude?.roles,bans=()=>window.claude?.bans;
-function place(p,yaw=0){P.yaw=yaw;P.pitch=0;vel.set(0,0,0);hist.length=0;rig.rotation.y=yaw;rig.position.set(p.x,p.y+P.eye,p.z);if(xr())rig.position.sub(cam.position.clone().setY(0).applyAxisAngle(V(0,1,0),yaw));warp++;rig.updateMatrixWorld(true);zone=level.cull(eye());for(const h of hands){h.touch=false;h.pos.copy(rig.position)}}
+function place(p,yaw=0){P.yaw=yaw;P.pitch=0;vel.set(0,0,0);hist.length=0;rig.rotation.y=yaw;rig.position.set(p.x,p.y+P.eye,p.z);if(xr())rig.position.sub(cam.position.clone().setY(0).applyAxisAngle(V(0,1,0),yaw));warp++;rig.updateMatrixWorld(true);zone=level.cull(eye());for(const h of hands){h.touch=h.was=false;h.last=null;h.pos.copy(rig.position)}}
 const goHome=()=>{if(W.map!='forest')goMap('forest');place(V(rnd(5)-2.5,PY,6+rnd(2)),0)};
 const CAP=20;let ready=0;const adopt=h=>{const N=(v,a,b)=>Number.isFinite(v)?clamp(v,a,b):a;if(W.map=='emc'){if(scare||!crowd)return;const e=eye(),S=new Map();for(const a of h.m.slice(0,60))if(Array.isArray(a)&&Number.isInteger(a[5])&&a[5]>=0&&a[5]<ALL.length)S.set(a[5],{x:N(a[0],-400,400),z:N(a[1],-400,400),r:N(a[2],-1e4,1e4),s:N(a[3],0,14),st:N(a[4],0,1)});for(const m of[...mons]){const n=S.get(m.id);if(!n||Math.hypot(n.x-e.x,n.z-e.z)>(m.huge?165:100))sleep(m)}let made=0;for(const[id,n]of S){let m=mons.find(m=>m.id===id);if(!m&&made<2&&Math.hypot(n.x-e.x,n.z-e.z)<(ALL[id].huge?150:90)){const c=crowdOf(id);c.on=true;made++;m=makeMon(c.o,id%40,c.p,id);m.g.position.set(n.x,level.gy(n.x,n.z),n.z);mons.push(m)}if(m)m.net=n}return}mons.forEach((m,i)=>{const a=Array.isArray(h.m[i])?h.m[i]:null;if(a)m.net={x:N(a[0],-400,400),z:N(a[1],-400,400),r:N(a[2],-1e4,1e4),s:N(a[3],0,14),st:N(a[4],0,1)}})};
 const snapshot=()=>{const R=v=>Math.round(v*10)/10;return{v:net.term,m:mons.map(m=>[R(m.g.position.x),R(m.g.position.z),Math.round(m.g.rotation.y*100)/100,R(m.sp||0),m.st||0,...(m.id>=0?[m.id]:[])])}};
@@ -185,23 +185,30 @@ const hist=[];
 const reach=()=>look3()?Math.max(1,KIND().eye/.72):1,grip=(h,e)=>{const w=h.c.getWorldPosition(V()),k=h.reach=reach();return k==1?w:w.sub(e).multiplyScalar(k).add(e)};
 // Your body follows your hands with a little give, and a jump is the average speed of your last tenth of a second. So one quick tap can't launch you
 let swung=false;
-function moveVR(dt){leap-=dt;const rt=Math.max(dt,rawDt);rig.updateMatrixWorld();const e=eye(),mv=V();let n=0;
- for(const h of hands){if(!h.src){h.touch=false;continue}h.c.updateMatrixWorld();const t=grip(h,e);t.sub(e).clampLength(0,1.1*h.reach).add(e);
-  const o={},q=slide(e,t,.075,o);
-  if(o.hit){if(!h.touch){const sp=t.distanceTo(h.raw||t)/dt;snd.slap(clamp(sp/6,.05,.8));noise(t,clamp(sp*2.2,1,14));h.src.gamepad?.hapticActuators?.[0]?.pulse?.(clamp(sp/6,.1,.8),40);h.last.copy(q)}
-   const a=h.last.clone();pushOut(a,.07);mv.add(a.sub(t));n++;h.touch=true}else{h.touch=false;h.last.copy(t)}
-  h.raw=t;h.t=t}
- const old=rig.position.clone();
- if(n&&!mods.fly&&time>launchT){mv.divideScalar(n).multiplyScalar(1-Math.exp(-rt*75)).clampLength(0,9*rt);rig.position.add(mv);vel.set(0,0,0)}else if(mods.fly){const ax=q=>{const h=hands.find(h=>h.src&&side(h)==q);return h?.src.gamepad?.axes[3]||0},dz=v=>Math.abs(v)>.15?v:0;vel.copy(look).multiplyScalar(-dz(ax(1))*(mods.speed?13:7));vel.y+=-dz(ax(-1))*5;rig.position.addScaledVector(vel,dt)}else{vel.y-=9.8*grav*dt;rig.position.addScaledVector(vel,dt)}
- let hd=eye(),b0=hd.clone();const o={};pushOut(hd,.17,o);const bh=look3()?KIND().eye-.19:.26,body=hd.clone();body.y-=bh;const g=pushOut(body,.19);hd=body.clone();hd.y+=bh;rig.position.add(hd.sub(b0));
- const real=rig.position.clone().sub(old).divideScalar(rt);if(real.length()>40)real.setLength(40);if(mods.fly){hist.length=0;swung=false}else{hist.push([real,rt]);let w=0,k=hist.length;while(k>0&&w<.11)w+=hist[--k][1];hist.splice(0,k)}
- if(mods.fly);else if(n&&time>launchT)swung=true
- else{if(swung){swung=false;const a=V();let w=0;for(const[v,t]of hist){a.addScaledVector(v,t);w+=t}a.divideScalar(w||1);const q=(look3()?KIND().boost:1)*fast();a.multiplyScalar((a.length()>.4?1.1:1)*q);if(mods.speed){a.x*=1.8;a.z*=1.8;a.y*=1.1}a.y=Math.min(a.y,5.4*Math.min(q,1.25));vel.copy(a.clampLength(0,mods.speed?13:fast()>1?9.5:6.5*q))}
-  else if(o.hit||g){const s=g?Math.exp(-rt*1.8):1;vel.x=real.x*s;vel.z=real.z*s;vel.y=Math.min(vel.y,real.y);if(g)vel.y=Math.max(vel.y,0)}}
+// ---------- moving with your arms ----------
+// A hand only counts as touching while you push it INTO something. Resting it against a wall or a branch does not hold you up, so gravity always works.
+// Pushing moves your body the other way, and letting go throws you with the average speed of your last tenth of a second.
+const JUMP=6.5;
+function touchSweep(a,b,o){const p=a.clone(),n=Math.max(1,Math.ceil(a.distanceTo(b)/.045)),s=b.clone().sub(a).divideScalar(n),q={},was=V(),nr=V();o.hit=false;
+ for(let i=0;i<n;i++){p.add(s);was.copy(p);pushOut(p,.07,q);if(!q.hit)continue;nr.copy(p).sub(was);if(nr.lengthSq()<1e-12||nr.dot(s)>=-1e-9)continue;
+  o.hit=true;nr.normalize();const left=b.clone().sub(was);left.addScaledVector(nr,-left.dot(nr));p.addScaledVector(left,.03);pushOut(p,.075);return p}return p}
+function moveVR(dt){leap-=dt;const rt=Math.max(dt,rawDt);rig.updateMatrixWorld();const e=eye(),mv=V(),free=mods.fly||time<=launchT,old=rig.position.clone(),drop=clamp(19.6*rt*rt,.006,.03);let n=0,any=false,both=0;
+ const where=(h,e)=>{const t=grip(h,e);return t.sub(e).clampLength(0,1.3*h.reach).add(e)};
+ for(const h of hands){if(!h.src){h.touch=h.was=false;h.last=null;continue}h.c.updateMatrixWorld();const t=where(h,e);if(!h.last||h.last.distanceTo(e)>4)h.last=slide(e,t,.075,{});const o={},b=t.clone();b.y-=drop;const q=touchSweep(h.last,b,o);h.hit=o.hit&&!free;if(h.hit){any=true;mv.add((h.was?h.last:q).clone().sub(t))}if(h.hit||h.was)both++}
+ if(any){if(both>1)mv.multiplyScalar(.5);mv.clampLength(0,14*rt);vel.set(0,0,0)}
+ else if(mods.fly){const ax=q=>{const h=hands.find(h=>h.src&&side(h)==q);return h?.src.gamepad?.axes[3]||0},dz=v=>Math.abs(v)>.15?v:0;vel.copy(look).multiplyScalar(-dz(ax(1))*(mods.speed?13:7));vel.y+=-dz(ax(-1))*5;mv.copy(vel).multiplyScalar(dt)}
+ else{vel.y-=9.8*grav*dt;mv.copy(vel).multiplyScalar(dt)}
+ // the head goes first and cannot pass through anything, then the body hangs under it
+ const o={},hd=slide(e,e.clone().add(mv),.17,o),bh=.26,body=hd.clone();body.y-=bh;const g=pushOut(body,.19);hd.copy(body);hd.y+=bh;rig.position.add(hd.sub(e));
+ const real=rig.position.clone().sub(old).divideScalar(rt);if(real.length()>40)real.setLength(40);if(mods.fly)hist.length=0;else{hist.push([real,rt]);let w=0,k=hist.length;while(k>0&&w<.11)w+=hist[--k][1];hist.splice(0,k)}
+ rig.updateMatrixWorld();const e2=eye();let touching=any;
+ for(const h of hands){if(!h.src)continue;const t=where(h,e2),q={};let p=touchSweep(h.last,t,q);const hit=h.hit||q.hit&&!free;if(p.distanceTo(t)>.9){p=slide(e2,t,.075,{});h.hit=false;h.was=false;h.touch=false}else{if(hit&&!h.touch){const sp=t.distanceTo(h.raw||t)/dt;snd.slap(clamp(sp/6,.05,.8));noise(t,clamp(sp*2.2,1,14));h.src.gamepad?.hapticActuators?.[0]?.pulse?.(clamp(sp/6,.1,.8),40)}h.touch=h.was=hit;if(hit)touching=true}h.last=p;h.raw=t;h.t=t}
+ if(!mods.fly&&!free){if(touching){const a=V();let w=0;for(const[v,t]of hist){a.addScaledVector(v,t);w+=t}a.divideScalar(w||1);const q=mods.speed?1.8:1;if(a.length()>.4)vel.copy(a.multiplyScalar(1.1*q).clampLength(0,JUMP*q));else vel.set(0,0,0)}
+  else if(o.hit||g){const s=g?Math.exp(-rt*2.5):1;vel.x=real.x*s;vel.z=real.z*s;vel.y=Math.min(vel.y,real.y);if(g)vel.y=Math.max(vel.y,0)}}
  rig.updateMatrixWorld();
- for(const h of hands){if(!h.src){const q=eye().add(V(h.s*.25,-.45,0).applyAxisAngle(V(0,1,0),rig.rotation.y));h.pos.copy(q);h.h.group.position.copy(q);continue}const w=grip(h,eye());if(h.touch)w.copy(slide(eye(),w,.05,{}));h.pos.copy(w);h.h.group.position.copy(w);h.c.getWorldQuaternion(h.h.group.quaternion);
+ for(const h of hands){if(!h.src){const q=eye().add(V(h.s*.25,-.45,0).applyAxisAngle(V(0,1,0),rig.rotation.y));h.pos.copy(q);h.h.group.position.copy(q);continue}const w=h.last||grip(h,eye());h.pos.copy(w);h.h.group.position.copy(w);h.c.getWorldQuaternion(h.h.group.quaternion);
   const gp=h.src.gamepad,b=i=>gp?.buttons[i]?.value||0;{const q=1-Math.exp(-dt*22),on=i=>gp?.buttons[i]?.touched||b(i)>.05,A=b(0)>.05?.34+b(0)*.66:on(0)?.3:.02,G=.08+b(1)*.92,TH=[3,4,5].some(on)?.85:.05+b(1)*.25;h.ca+=(A-h.ca)*q;h.cb+=(G-h.cb)*q;h.cc=(h.cc??.1)+(TH-(h.cc??.1))*q}h.h.curl(h.ca,h.cb,h.cc);
-  if(h.src.handedness=='right'){const x=gp?.axes[2]||0;if(Math.abs(x)>.7&&!h.old.x){const p=eye(),a=-Math.sign(x)*Math.PI/4;rig.rotation.y+=a;const d=rig.position.clone().sub(p).applyAxisAngle(V(0,1,0),a);rig.position.copy(p).add(d);h.old.x=1}if(Math.abs(x)<.3)h.old.x=0;
+  if(h.src.handedness=='right'){const x=gp?.axes[2]||0;if(Math.abs(x)>.7&&!h.old.x){const p=eye(),a=-Math.sign(x)*Math.PI/4;rig.rotation.y+=a;const d=rig.position.clone().sub(p).applyAxisAngle(V(0,1,0),a);rig.position.copy(p).add(d);h.old.x=1;for(const k of hands)k.last=null}if(Math.abs(x)<.3)h.old.x=0;
    const f=b(4)>.5,B=b(5)>.5;if(f&&!h.old.f)toggleLamp();h.old.f=f;if(B&&!h.old.B&&!permaKey())toggleLamp();h.old.B=B}else{const y=b(5)>.5,f=b(4)>.5;if(y&&!h.old.y){drawMap(mapCv);mapOn=time+6}h.old.y=y;h.old.f=f}}}
 function forearms(){const e=eye(),y=Math.atan2(-look.x,-look.z),r=V(Math.cos(y),0,-Math.sin(y));for(const h of hands){const side=xr()?(h.src?.handedness=='left'?-1:1):h.s;const big=xr()?1+(Math.max(1,h.reach||1)-1)*.6:1;if(xr())h.h.group.scale.set(-side*1.15*big,1.15*big,1.15*big);
   const sh=e.clone().addScaledVector(r,side*.2*big);sh.y-=.3*big;const w=V(0,0,.07).applyQuaternion(h.h.group.quaternion).add(h.h.group.position);h.f.position.copy(w);h.f.lookAt(sh);h.f.scale.set(big,big,big>1?Math.max(1,w.distanceTo(sh)/.36):1);{const i=side<0?0:1,gone=limbs>>i&1||limbs>>(2+i)&1;h.f.visible=h.h.group.visible=(mode=='play'||md)&&!scare&&!gone}}}
@@ -217,15 +224,25 @@ const sig=t=>{let h=2166136261;for(const c of 's9~'+t)h=Math.imul(h^c.charCodeAt
 const BAD={in:['eektz6','19h0aby','1c8o54d','sdsxr3','1ot9bhk','ar31wg','fqvwdy','frapzm','os5ps9','5zzuvx','1tr1pey','1wtyr5v','rb2195'],is:['1h83y73','1g247cn','k18u7l','18msqq4','j8lqqe','13jr9iq','1ypzeyy','1qt9eol','il2kzq','1af73no','1yd0ng5','16n1hit','otfav8']},foulC=new Map();
 function foul(n){n=String(n||'').toUpperCase();if(foulC.has(n))return foulC.get(n);const M={0:'O',1:'I',2:'Z',3:'E',4:'A',5:'S',6:'G',7:'T',8:'B',9:'G'},t=n.replace(/[0-9]/g,c=>M[c]).replace(/[^A-Z]/g,''),sq=t.replace(/([AEIOU])\1+/g,'$1').replace(/(.)\1{2,}/g,'$1$1'),words=n.replace(/[0-9]/g,c=>M[c]).split(/[^A-Z]+/);let bad=false;for(const w of[t,sq])for(let l=3;l<=9&&!bad;l++)for(let i=0;i+l<=w.length;i++)if(BAD.in.includes(sig('w'+w.slice(i,i+l)))){bad=true;break}if(!bad)bad=[...words,...words.map(w=>w.replace(/S$/,'')),t].some(w=>BAD.is.includes(sig('w'+w)));if(foulC.size>400)foulC.clear();foulC.set(n,bad);return bad}
 const TX=-8.9,tableM=mat(0x4a3560,{roughness:.5});{const g=new T.Group();g.position.set(TX,PY,1.2);scene.add(g);addProp(g,TX,1.2,40);mesh(new T.BoxGeometry(1.5,.12,13.4),tableM,g,0,.82,0);mesh(new T.BoxGeometry(.16,.3,13.4),tableM,g,.72,.66,0);for(const z of[-6.4,-2.1,2.1,6.4])mesh(new T.BoxGeometry(1.2,.8,.16),tableM,g,0,.4,z);mesh(new T.BoxGeometry(.03,.04,13.4),new T.MeshBasicMaterial({color:0xb060ff}),g,.81,.84,0);level.colF.push([TX-.75,TX+.8,PY,PY+.88,-5.5,7.9])}
-const tblT=text(5,.5,'PRESS A MAP. PRESS AGAIN FOR MORE',{bg:'#0a0514',fg:'#d9a8ff'});tblT.position.set(-9.93,PY+3.05,2.4);tblT.rotation.y=Math.PI/2;scene.add(tblT);addProp(tblT,-9.9,2.4,40);
-// four monsters at a time stand on the table. They stay where they are and only play their moves
-const showT=[-3.6,-.2,3.2,6.4],cast=new Map(),stage=showT.map(z=>{const t=text(1.9,.26,'',{bg:'#0a0514',fg:'#fff'});t.position.set(TX+.3,PY+.99,z);t.rotation.set(0,Math.PI/2,0);t.position.x=TX+.62;scene.add(t);addProp(t,TX,z,30);const base=mesh(new T.CylinderGeometry(.5,.56,.07,24),tableM,scene,TX-.05,PY+.91,z);addProp(base,TX,z,30);return{t,z,m:null}});let shown='';
-const roster0=k=>k=='emc'?[MUTANTS.find(m=>m.map=='emc'),...['forest','beach','volcano'].map(q=>MUTANTS.find(m=>m.map==q&&m.huge))]:MUTANTS.filter(m=>m.map==k);
-let pageN=0;const madeOn=k=>ALL.filter(m=>m.made&&(k=='emc'||m.map==k)),roster=(k,n)=>{if(!n)return roster0(k);const L=k=='emc'?ALL:madeOn(k);return L.slice((n-1)*4%L.length,(n-1)*4%L.length+4)};
-// press a map to see who lives there, press it again for the next four
-function display(k,next){pageN=next&&k==shown?pageN+1:0;shown=k;const L=roster(k,pageN);stage.forEach((s,i)=>{if(s.m){scene.remove(s.m.group);if(s.m.o.made){freeMutant(s.m);cast.delete(s.m.o.name)}}s.m=null;const o=L[i];s.t.write(o?o.name:' ');if(!o)return;if(!cast.has(o.name))cast.set(o.name,makeMutant(o));const m=s.m=cast.get(o.name),q=1.5/(m.height/(o.size||1));m.group.scale.setScalar(Math.min(q,1.25));m.group.position.set(TX-.05,PY+.94,s.z);m.group.rotation.set(0,Math.PI/2,0);scene.add(m.group)});mapB.forEach((b,i)=>b.set(NAMES[ORDER[i]],ORDER[i]==k?0x9a40ff:0x2a1c3c))}
-const mapB=ORDER.map((k,i)=>btn({x:TX+.83,y:PY+.6,z:7.3-i*1.75,ry:Math.PI/2,label:NAMES[k],color:0x2a1c3c,w:1.55,h:.3,fn:()=>{snd.click();display(k,true);snd.voice(V(TX,PY+1,1),['drift','half','pip','subject','hush','orderly','foreman','drift'][i])}}));
-function stageStep(e){if(W.map!='forest'||e.y<PY-1)return;for(const s of stage)if(s.m){const c=(time*.32+s.z*.13)%1,mad=c<.45?0:c<.8?1:2;s.m.animate(time*.75,c>.2&&c<.8?2.4:0,time,mad,false,e)}}
+const tblT=text(6.4,.42,'ALL '+ALL.length.toLocaleString('en-US')+' MONSTERS. PRESS A MAP TO SEE WHO LIVES THERE',{bg:'#0a0514',fg:'#d9a8ff'});tblT.position.set(-9.93,PY+3.2,2.4);tblT.rotation.y=Math.PI/2;scene.add(tblT);addProp(tblT,-9.9,2.4,40);
+// ---------- the monster shelf: every monster in the game, each as big as your hand ----------
+// All of them together are one single drawing (little pictures standing on the steps). The few right in front of your face turn into the real, moving thing
+const MINI=.17,ROWS_=12,COLS_=88,CELL=32,shelfAt=i=>{const c=Math.floor(i/ROWS_),r=i%ROWS_;return V(TX+.6-r*.128,PY+.9+r*.135,-5.42+(c+.5)*.15+(r&1?.05:0))};
+{const m=mat(0x2a1f42,{roughness:.7}),e=new T.MeshBasicMaterial({color:0x7a3ad0});for(let r=0;r<ROWS_;r++){const x=TX+.664-r*.128,y=PY+.9+r*.135,w=x-(TX-1.08);const a=mesh(new T.BoxGeometry(w,.135,13.3),m,scene,x-w/2,y-.068,1.2);addProp(a,TX,1.2,40);const q=mesh(new T.BoxGeometry(.006,.012,13.3),e,scene,x+.002,y-.01,1.2);addProp(q,TX,1.2,30)}level.colF.push([TX-1.1,TX+.25,PY+.8,PY+1.5,-5.5,7.9],[TX-1.1,TX-.35,PY+1.4,PY+2.4,-5.5,7.9])}
+const shelfOrder=ALL.map((o,id)=>id).sort((a,b)=>ORDER.indexOf(ALL[a].map)-ORDER.indexOf(ALL[b].map)||a-b),shelfPos=shelfOrder.map((id,i)=>shelfAt(i)),stage=[],real=new Map();let shown='',shelf=null,hideA=null,onA=null,shT=0,lastE=V();
+{const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1.4,1.4).translate(0,.62,0);g.index=q.index;for(const k of['position','normal','uv'])g.setAttribute(k,q.attributes[k]);const n=shelfOrder.length,at=new Float32Array(n*3),ce=new Float32Array(n);onA=new T.InstancedBufferAttribute(new Float32Array(n).fill(1),1);hideA=new T.InstancedBufferAttribute(new Float32Array(n).fill(1),1);shelfPos.forEach((p,i)=>{at.set([p.x,p.y,p.z],i*3);ce[i]=shelfOrder[i]});g.setAttribute('at',new T.InstancedBufferAttribute(at,3));g.setAttribute('cell',new T.InstancedBufferAttribute(ce,1));g.setAttribute('lit',onA);g.setAttribute('vis',hideA);g.instanceCount=n;
+ const tx=new T.Texture();tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;const m=new T.MeshBasicMaterial({map:tx,alphaTest:.45,side:T.DoubleSide,fog:false}),eu={value:V()};m.onBeforeCompile=s=>{s.uniforms.head=eu;s.uniforms.tm=U.time;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 at;attribute float cell,lit,vis;uniform vec3 head;uniform float tm;varying float vL;').replace('#include <uv_vertex>',`#include <uv_vertex>\nvMapUv=(vec2(mod(cell,${CELL}.),${CELL-1}.-floor(cell/${CELL}.))+uv)/${CELL}.;vL=lit;`).replace('#include <begin_vertex>',`#include <begin_vertex>\n{vec3 d=head-at;d.y=0.;d=normalize(d);vec3 r=vec3(d.z,0.,-d.x);float f=tm*(1.7+fract(cell*.37)*1.6)+cell;vec3 q=position*${MINI}*vis;q.x+=sin(f)*.1*q.y;transformed=at+r*q.x+vec3(0.,q.y+abs(sin(f*1.3))*.006*vis,0.);}`);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vL;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vL;')};
+ shelf=new T.Mesh(g,m);shelf.frustumCulled=false;shelf.visible=false;shelf.userData.head=eu;scene.add(shelf);const im=new Image();im.onload=()=>{tx.image=im;tx.needsUpdate=true;shelf.userData.ok=true};im.src='minis.webp'}
+const tag=text(.62,.1,' ',{bg:'#0a0514',fg:'#fff'});tag.visible=false;scene.add(tag);
+// press a map and the monsters that live there light up
+function display(k){shown=k;shelfOrder.forEach((id,i)=>{onA.array[i]=k=='emc'||ALL[id].map==k?1.12:.16});onA.needsUpdate=true;mapB.forEach((b,i)=>b.set(NAMES[ORDER[i]],ORDER[i]==k?0x9a40ff:0x2a1c3c))}
+function stageStep(e,dt=.016){const on=W.map=='forest'&&e.y>PY-1&&e.y<PY+6&&Math.abs(e.x)<11&&Math.abs(e.z)<12;shelf.visible=on&&!!shelf.userData.ok;if(!on){tag.visible=false;if(real.size){for(const[i,c]of real){scene.remove(c.group);freeMutant(c);hideA.array[i]=1}real.clear();hideA.needsUpdate=true}return}shelf.userData.head.value.copy(e);
+ if((shT-=dt)<0){const still=e.distanceTo(lastE)<.25;lastE.copy(e);shT=.22;const L=shelfPos.map((p,i)=>[p.distanceToSquared(e),i]).sort((a,b)=>a[0]-b[0]),keep=new Set(L.slice(0,9).filter(a=>a[0]<2).map(a=>a[1]));let ch=false;for(const[i,c]of real)if(!keep.has(i)){scene.remove(c.group);freeMutant(c);real.delete(i);hideA.array[i]=1;ch=true}
+  if(still&&real.size<5){const a=L.slice(0,5).find(a=>a[0]<1.7&&!real.has(a[1]));if(a){const i=a[1],c=makeMutant(ALL[shelfOrder[i]]),f=fitOf(c),k=MINI*f.k;c.group.scale.setScalar(k);c.group.position.copy(shelfPos[i]);c.group.position.y+=f.y*k;c.phase=i;real.set(i,c);scene.add(c.group);hideA.array[i]=0;ch=true}}if(ch)hideA.needsUpdate=true;
+  // the name of the one you look at
+  let b=-1,bd=.985;const d=V();shelfPos.forEach((p,i)=>{d.copy(p);d.y+=.08;d.sub(e);const l=d.length();if(l>2.6)return;const q=d.dot(look)/l;if(q>bd){bd=q;b=i}});tag.visible=b>=0;if(b>=0){const o=ALL[shelfOrder[b]];tag.write(o.name.toUpperCase()+' - '+NAMES[o.map]);tag.position.copy(shelfPos[b]);tag.position.y+=.27;tag.position.x+=.06;tag.lookAt(e)}}
+ for(const[i,c]of real){const p=c.group.position;c.group.rotation.y=Math.atan2(e.x-p.x,e.z-p.z);const q=(time*.32+i*.13)%1;c.animate(time*.75,0,time+i,q<.6?0:q<.85?1:2,false,e)}}
+const mapB=ORDER.map((k,i)=>btn({x:TX+.83,y:PY+.6,z:7.3-i*1.75,ry:Math.PI/2,label:NAMES[k],color:0x2a1c3c,w:1.55,h:.3,fn:()=>{snd.click();display(k);snd.voice(V(TX,PY+1,1),['drift','half','pip','subject','hush','orderly','foreman','drift'][i])}}));
 // rejoin after you die, and who is in the lobby. The owner also gets kick and ban
 const rejB=btn({x:-3.3,y:PY+1.35,z:-9.96,label:'REJOIN LOBBY',color:0x8a1c2c,w:1.9,h:.5,fn:()=>rejoin()});
 const board=scr({x:9.94,y:PY+1.75,z:-6.5,ry:-Math.PI/2,w:3.1,h:2.1,px:1000});
@@ -242,11 +259,24 @@ const tagW=()=>roles()?roles().on(()=>{if(booted&&!staff&&isStaff(self.id)){staf
 // ---------- going from map to map ----------
 let trav=null,launchT=0,padT=0;
 const msOf=o=>{const v=o&&o.presence.p.ms;return Number.isInteger(v)&&v>0&&v<=1e6?v:0};
-function goMap(k,gate,quiet){dropMons();level.load(k);if(k=='forest')for(const c of level.colF)addCol(c);W.map=k;net.map=k;net.claimed=false;net.idle=0;const there=net.on?net.others().filter(o=>o.presence.p.mp===k):[];ms=msOf(there.find(o=>o.presence.h)||there[0])||1+(Math.random()*1e6|0);spawnMons(k,(g=>g&&g.out)(gate&&level.gates.find(g=>g.to==gate)));makeStones();U.tint.value.copy(level.tint);const others=there.length>0;host=!others;if(host&&net.on)net.claim();drawT=null;hud();
+let todo=[];
+function goMap(k,gate,quiet,lazy){dropMons();level.load(k);if(k=='forest')for(const c of level.colF)addCol(c);W.map=k;net.map=k;net.claimed=false;net.idle=0;const there=net.on?net.others().filter(o=>o.presence.p.mp===k):[];ms=msOf(there.find(o=>o.presence.h)||there[0])||1+(Math.random()*1e6|0);spawnMons(k,(g=>g&&g.out)(level.gates.find(g=>g.to==(gate||(lazy&&trav?.back)))));if(!lazy)while(todo.length)todo.shift()();makeStones();U.tint.value.copy(level.tint);const others=there.length>0;host=!others;if(host&&net.on)net.claim();drawT=null;hud();
  if(gate){const G=level.gates.find(g=>g.to==gate)||level.gates[0];place(G.out,G.yaw);say(quiet||NAMES[k],3)}}
 const addCol=([x0,x1,y0,y1,z0,z1])=>{const c={x0,x1,y0,y1,z0,z1};for(let i=Math.floor((x0-.7)/6);i<=Math.floor((x1+.7)/6);i++)for(let j=Math.floor((z0-.7)/6);j<=Math.floor((z1+.7)/6);j++)level.put(i,j,c)};
-function gateStep(dt,e){if(trav){trav.t+=dt;fade(clamp(trav.t<.35?trav.t/.3:1-(trav.t-.4)/.35,0,1));if(!trav.done&&trav.t>.32){trav.done=true;goMap(trav.to,trav.back);trav.t=.4;rawDt=.016}if(trav.t>.8){trav=null;fade(0)}return}
- if(!started||scare)return;for(const g of level.gates){const s=(e.x-g.x)*g.dx+(e.z-g.z)*g.dz,q=Math.abs((e.x-g.x)*g.dz+(e.z-g.z)*g.dx);if(s>-1&&s<1.2&&q<g.w/2&&e.y>g.y-.5&&e.y<g.y+4){trav={t:0,to:g.to,back:g.back};snd.play('portal');return}}
+// ---------- map loaders: walk down the tunnel, the door shuts behind you, the map changes, the door opens and you walk out ----------
+const loadS=text(3,.5,'',{bg:'#0a0514',fg:'#40ffd8'});loadS.visible=false;scene.add(loadS);
+const inTun=(g,e)=>{const q=Math.abs((e.x-g.x)*g.dz+(e.z-g.z)*g.dx);return q<1.9&&e.y>g.y-.6&&e.y<g.y+3.6?(e.x-g.x)*g.dx+(e.z-g.z)*g.dz:-99};
+const sign=(g,l,face,t,c)=>{loadS.visible=true;loadS.position.set(g.x+g.dx*l,g.y+2.95,g.z+g.dz*l);loadS.rotation.y=Math.atan2(g.dx*face,g.dz*face);loadS.write(t,c)};
+// move you from one loader room to the same spot in the other one
+function carry(A,B){const M=10.5,ca=V(A.x+A.dx*M,A.y,A.z+A.dz*M),cb=V(B.x+B.dx*M,B.y,B.z+B.dz*M),th=Math.atan2(-B.dx,-B.dz)-Math.atan2(A.dx,A.dz),up=V(0,1,0);rig.position.sub(ca).applyAxisAngle(up,th).add(cb);rig.rotation.y+=th;P.yaw+=th;vel.applyAxisAngle(up,th);hist.length=0;for(const h of hands){h.last=null;h.was=h.touch=false;h.pos.sub(ca).applyAxisAngle(up,th).add(cb)}rig.updateMatrixWorld(true);cam.getWorldDirection(look)}
+function gateStep(dt,e){if(trav){const T0=trav;T0.t+=dt;const N=NAMES[T0.to];
+  if(T0.s==0){T0.g.door.set(Math.min(1,T0.t/.45));sign(T0.g,12.76,-1,'MAP LOADER: '+N);if(T0.t>.6){sign(T0.g,12.76,-1,'LOADING '+N+' 0%','#ffe24a');if(T0.t>.66)T0.s=1}}
+  else if(T0.s==1){const A=T0.g,out=inTun(A,e)<8.2;goMap(T0.to,null,null,true);const B=level.gates.find(g=>g.to==T0.back)||level.gates[0];B.door.set(1);if(out)place(V(B.x+B.dx*10.5,B.y,B.z+B.dz*10.5),Math.atan2(B.dx,B.dz));else carry(A,B);T0.g=B;T0.s=2;T0.t=0;T0.n=todo.length||1;rawDt=.016;snd.play('portal')}
+  else if(T0.s==2){for(let i=0;i<2&&todo.length;i++)todo.shift()();sign(T0.g,8.24,1,'LOADING '+N+' '+Math.round(100-todo.length/T0.n*100)+'%','#ffe24a');if(!todo.length&&T0.t>.5){T0.s=3;T0.t=0;say(N,3);snd.ding()}}
+  else{sign(T0.g,8.24,1,'WELCOME TO '+N);T0.g.door.set(Math.max(0,1-T0.t/.45));if(T0.t>.5){T0.g.used=true;trav=null}}return}
+ if(!started||scare)return;let near=null,nd=14;for(const g of level.gates){const l=inTun(g,e);if(g.used&&l<7.4)g.used=false;const d=Math.hypot(e.x-g.x-g.dx*8,e.z-g.z-g.dz*8);if(d<nd&&Math.abs(e.y-g.y)<4){nd=d;near=g}
+  if(l>9.1&&l<13.2&&!g.used){trav={s:0,t:0,g,to:g.to,back:g.back};snd.click();return}}
+ if(near){if(!near.used)sign(near,12.76,-1,'MAP LOADER: '+NAMES[near.to])}else loadS.visible=false;
  // launch pads
  padT-=dt;const feet=e.y-(xr()?.55:P.eye);if(padT<0)for(const p of level.pads)if(Math.hypot(e.x-p.p.x,e.z-p.p.z)<1.7&&feet<p.p.y+1&&feet>p.p.y-1.4){fling(p.v);break}
  // the tube next to the pillar carries you up and drops you on the balcony
@@ -268,17 +298,18 @@ function bloodStep(dt){let any=false;for(let i=0;i<BN;i++){const b=blood.p[i];if
 const mons=[],VO=['orderly','half','subject','drift','pip','hush','foreman','twin'];let monMap='';
 // who is out there: a different bunch every time a map is opened, some old faces and some of the thousand. ms is the number that decides, and everyone on a map shares it
 let ms=1;const herd=k=>{let z=ms*16807+k.charCodeAt(0)*977+k.length>>>0;const R=()=>(z=(Math.imul(z,1664525)+1013904223)>>>0)/4294967296,pick=(L,n)=>{L=[...L];const q=[];while(q.length<n&&L.length)q.push(L.splice(R()*L.length|0,1)[0]);return q};R();R();const on=m=>k=='emc'||m.map==k,old=MUTANTS.filter(on),neu=ALL.filter(m=>m.made&&on(m)),big=m=>m.huge,small=m=>!m.huge;return[...pick(old.filter(big),1),...pick(neu.filter(big),1),...pick(old.filter(small),3),...pick(neu.filter(small),9)]};
-function dropMons(){for(const m of mons){scene.remove(m.g);freeMutant(m.c)}mons.length=0;scare=null;if(crowd)for(const c of crowd)c.on=false}
+function dropMons(){for(const m of mons){scene.remove(m.g);freeMutant(m.c)}mons.length=0;todo.length=0;scare=null;if(crowd)for(const c of crowd)c.on=false}
 // the same seed for everyone, so all players agree on who is who
-function spot(k,i,R){for(let t=0;t<30;t++){const a=(i*2.399+t*1.1+k.length),d=(k=='caves'?26:46)+((i*41+t*23)%100)/100*(R-(k=='caves'?62:86)),x=Math.cos(a)*d,z=Math.sin(a)*d;if(level.gn(x,z,V()).y>.72&&level.gy(x,z)<level.ceil(x,z)-5&&!level.lavaOn(x,level.gy(x,z),z))return V(x,level.gy(x,z),z)}return V(40,level.gy(40,40),40)}
+const doorsOf=()=>W.map=='forest'?[{x:0,z:5}]:level.gates,entD=(x,z)=>{let d=1e9;for(const g of doorsOf())d=Math.min(d,Math.hypot(g.x-x,g.z-z));return d};
+function spot(k,i,R){let b=null,bd=-1;for(let t=0;t<70;t++){const a=i*2.399+t*1.1+k.length,d=(k=='caves'?26:46)+((i*41+t*23)%100)/100*(R-(k=='caves'?62:86)),x=Math.cos(a)*d,z=Math.sin(a)*d;if(level.gn(x,z,V()).y>.72&&level.gy(x,z)<level.ceil(x,z)-5&&!level.lavaOn(x,level.gy(x,z),z)){const q=Math.min(entD(x,z),k=='caves'?75:90)-(t>45?0:0);if(q>bd+.5){bd=q;b=V(x,level.gy(x,z),z)}if(q>=(k=='caves'?75:90))break}}return b||V(40,level.gy(40,40),40)}
 function makeMon(o,i,p,id){const c=makeMutant(o),g=c.group;g.position.copy(p);g.rotation.y=i;g.visible=false;scene.add(g);const s=o.size||1;return{id,o,c,g,name:o.name,vo:o.huge?['drift','foreman'][i%2]:VO[(i*3+o.name.length)%VO.length],home:p.clone(),h:o.huge?s*.95:1.05,r:o.huge?s*.3:.36,reach:o.huge?s*.42+.5:1.1,walk:o.walk,run:o.run,huge:!!o.huge,sp:0,st:0,ost:0,phase:i,goal:null,alert:0,tg:null,lp:p.clone(),stuck:0,dod:0,gr:2+i%5}}
-function spawnMons(k,at){monMap=k;if(k=='emc'){fillCrowd();for(let n=0;n<NEAR;n++)crowdSwap([at||V(0,0,20)]);return}herd(k).forEach((o,i)=>mons.push(makeMon(o,i,spot(k,i,level.R()),-1)))}
+function spawnMons(k,at){monMap=k;if(k=='emc'){fillCrowd();for(let n=0;n<NEAR;n++)todo.push(()=>crowdSwap([at||V(0,0,20)]));return}herd(k).forEach((o,i)=>todo.push(()=>mons.push(makeMon(o,i,spot(k,i,level.R()),-1))))}
 // ---------- EMC: every monster in the game lives here, each at its own spot, in the part that looks like its own map.
 // Only the ones closest to a player are awake (they need a body to be drawn), so walking around wakes up new ones
 const NEAR=22,PACK=6;let crowd=null,crT=0;
-function fillCrowd(){if(crowd)return;crowd=[];const n=ALL.length,left={},bad=(x,z)=>{const y=level.gy(x,z);return level.gn(x,z,V()).y<.62||y>level.ceil(x,z)-5||level.lavaOn(x,y,z)||level.gates.some(g=>Math.hypot(g.x-x,g.z-z)<24)};ALL.forEach((o,id)=>(left[o.map]??=[]).push(id));
+function fillCrowd(){if(crowd)return;crowd=[];const n=ALL.length,left={},bad=(x,z)=>{const y=level.gy(x,z);return level.gn(x,z,V()).y<.62||y>level.ceil(x,z)-5||level.lavaOn(x,y,z)||level.gates.some(g=>Math.hypot(g.x-x,g.z-z)<60)};ALL.forEach((o,id)=>(left[o.map]??=[]).push(id));
  const K=['forest','city','canyon','mountains','volcano','beach','caves'],rest=[],give=(id,x,z)=>crowd.push({id,o:ALL[id],p:V(x,level.gy(x,z),z),on:false});
- for(let i=0;i<n;i++){const d=Math.sqrt(46*46+(i+.5)/n*(292*292-46*46)),a=i*2.39996;let x=Math.cos(a)*d,z=Math.sin(a)*d;for(let t=1;t<14&&bad(x,z);t++){const q=i+t*2.1;x=Math.cos(a)*d+Math.cos(q)*t*2.2;z=Math.sin(a)*d+Math.sin(q)*t*2.2}const L=left[K[(Math.round(Math.atan2(z,x)/6.28318*7)+7)%7]];L.length?give(L.splice((d*31|0)%L.length,1)[0],x,z):rest.push([x,z])}
+ for(let i=0;i<n;i++){const d=Math.sqrt(100*100+(i+.5)/n*(292*292-100*100)),a=i*2.39996;let x=Math.cos(a)*d,z=Math.sin(a)*d;for(let t=1;t<14&&bad(x,z);t++){const q=i+t*2.1;x=Math.cos(a)*d+Math.cos(q)*t*2.2;z=Math.sin(a)*d+Math.sin(q)*t*2.2}const L=left[K[(Math.round(Math.atan2(z,x)/6.28318*7)+7)%7]];L.length?give(L.splice((d*31|0)%L.length,1)[0],x,z):rest.push([x,z])}
  Object.values(left).flat().forEach((id,i)=>give(id,...rest[i]))}
 const crowdOf=id=>crowd.find(c=>c.id===id),sleep=m=>{const c=crowdOf(m.id);if(c)c.on=false;scene.remove(m.g);freeMutant(m.c);mons.splice(mons.indexOf(m),1)};
 // wake the nearest sleeper, and if there are too many awake, put the farthest one back to sleep
@@ -288,13 +319,13 @@ function crowdSwap(ps){const far=(x,z,h)=>{let b=1e9;for(const e of ps)b=Math.mi
 function crowdStep(dt,ps){if((crT-=dt)>0)return;crT=.14;if(ps.length)crowdSwap(ps.map(p=>p.e))}
 const resetMons=()=>{for(const m of mons){m.g.position.copy(m.home);m.st=0;m.alert=0;m.sp=0;m.tg=null}};
 const tn=V();
-function think(m,dt,ps){const p=m.g.position;let t=null,bd=1e9;for(const q of ps){const dx=q.e.x-p.x,dz=q.e.z-p.z,dy=q.e.y-p.y,d=Math.hypot(dx,dz);if(q.home||dy>m.h*2.6+(m.huge?1:2.4)||dy<-9)continue;const f=(Math.sin(m.g.rotation.y)*dx+Math.cos(m.g.rotation.y)*dz)/(d||1),far=(m.huge?52:30)*(q.lamp?1.15:.8);if((d<far&&(f>-.1||m.st==1)||d<(m.huge?20:9)||d<q.nz)&&d<bd){bd=d;t=q}}
+function think(m,dt,ps){const p=m.g.position;let t=null,bd=1e9;for(const q of ps){const dx=q.e.x-p.x,dz=q.e.z-p.z,dy=q.e.y-p.y,d=Math.hypot(dx,dz);if(q.home||entD(q.e.x,q.e.z)<18||dy>m.h*2.6+(m.huge?1:2.4)||dy<-9)continue;const f=(Math.sin(m.g.rotation.y)*dx+Math.cos(m.g.rotation.y)*dz)/(d||1),far=(m.huge?52:30)*(q.lamp?1.15:.8);if((d<far&&(f>-.1||m.st==1)||d<(m.huge?20:9)||d<q.nz)&&d<bd){bd=d;t=q}}
  if(t&&m.st!=1&&W.map=='emc'&&bd>5){let n=0;for(const q of mons)if(q.st==1&&++n>=PACK){t=null;break}}
  if(t){m.alert=4.5;m.tx=t.e.x;m.tz=t.e.z;m.st=1}else if((m.alert-=dt)<=0)m.st=0;
- if(!m.st&&(!m.goal||Math.hypot(m.goal.x-p.x,m.goal.z-p.z)<3||(m.gt=(m.gt||0)-dt)<0)){m.gt=14;const a=rnd(6.283),d=8+rnd(38);m.goal=V(m.home.x+Math.cos(a)*d,0,m.home.z+Math.sin(a)*d)}
- const gx=m.st?m.tx:m.goal.x,gz=m.st?m.tz:m.goal.z;let dx=gx-p.x,dz=gz-p.z,l=Math.hypot(dx,dz)||1;const want=m.st?m.run*hard:m.walk;let a=Math.atan2(dx,dz)+m.dod;
+ if(!m.st&&(!m.goal||Math.hypot(m.goal.x-p.x,m.goal.z-p.z)<3||(m.gt=(m.gt||0)-dt)<0)){m.gt=14;const a=rnd(6.283),d=8+rnd(38);m.goal=V(m.home.x+Math.cos(a)*d,0,m.home.z+Math.sin(a)*d);if(entD(m.goal.x,m.goal.z)<50)m.goal.set(m.home.x,0,m.home.z)}
+ const gx=m.st?m.tx:m.goal.x,gz=m.st?m.tz:m.goal.z;let dx=gx-p.x,dz=gz-p.z,l=Math.hypot(dx,dz)||1;const want=m.st?m.run*.84*hard:m.walk;let a=Math.atan2(dx,dz)+m.dod;
  // feel ahead: steep ground, walls and lava make it try another way round
- const look1=a=>{const L=m.huge?5:1.8,x=p.x+Math.sin(a)*L,z=p.z+Math.cos(a)*L,y=level.gy(x,z);if(y-p.y>L*(m.huge?1.3:1.05)||level.gn(x,z,tn).y<.5&&y>p.y||level.lavaOn(x,y,z)||y>level.ceil(x,z)-m.h*1.2||Math.max(Math.abs(x),Math.abs(z))>level.R()-24)return false;if(m.huge)return true;for(const b of level.near(x,z))if(b.y0<y+1.1&&b.y1>y+.5&&x>b.x0-.35&&x<b.x1+.35&&z>b.z0-.35&&z<b.z1+.35)return false;return true};
+ const look1=a=>{const L=m.huge?5:1.8,x=p.x+Math.sin(a)*L,z=p.z+Math.cos(a)*L,y=level.gy(x,z);{const q=entD(x,z);if(q<26&&q<entD(p.x,p.z))return false}if(y-p.y>L*(m.huge?1.3:1.05)||level.gn(x,z,tn).y<.5&&y>p.y||level.lavaOn(x,y,z)||y>level.ceil(x,z)-m.h*1.2||Math.max(Math.abs(x),Math.abs(z))>level.R()-24)return false;if(m.huge)return true;for(const b of level.near(x,z))if(b.y0<y+1.1&&b.y1>y+.5&&x>b.x0-.35&&x<b.x1+.35&&z>b.z0-.35&&z<b.z1+.35)return false;return true};
  if((m.sc=(m.sc||0)-dt)<0){m.sc=.18;const b=Math.atan2(dx,dz);let ok=null;for(const o of[0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.7])if(look1(b+o*(m.flip?-1:1))){ok=o*(m.flip?-1:1);break}m.dod=ok??Math.PI;if(ok&&Math.abs(ok)>1&&Math.random()<.04)m.flip=!m.flip;m.block=ok===null}
  let da=Math.atan2(Math.sin(a-m.g.rotation.y),Math.cos(a-m.g.rotation.y));m.g.rotation.y+=clamp(da,-dt*(m.huge?2.6:6),dt*(m.huge?2.6:6));const go=l<(m.huge?1.2:.5)?0:want*Math.max(.12,Math.cos(da));m.sp+=(go-m.sp)*Math.min(1,dt*5);p.x+=Math.sin(m.g.rotation.y)*m.sp*dt;p.z+=Math.cos(m.g.rotation.y)*m.sp*dt;
  // keep out of each other, and out of solid things
@@ -313,7 +344,7 @@ let kicked=false;const redB=new T.Mesh(new T.SphereGeometry(.29,12,8),new T.Mesh
 function caught(m,e){scare={m,t:0,s:m.g.scale.x};snd.jumpscare();snd.roar(null,m.vo);snd.splat(e);const f=look.clone().setY(0).normalize();m.g.rotation.y=Math.atan2(-f.x,-f.z);m.dir=f;for(const o of mons)if(o!=m)o.g.visible=false;m.g.visible=true;$('map').hidden=true;burst(e.clone().addScaledVector(f,.35),200);if(m.huge)m.g.scale.setScalar(1.35);for(const h of hands)h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(1,400)}
 function scareStep(dt){scare.t+=dt;const m=scare.m,t=scare.t,e=eye();m.c.animate(0,0,time,2,false,e);m.g.updateMatrixWorld(true);const h=m.c.headPos(V()),want=e.clone().addScaledVector(m.dir,1-.42*Math.min(1,t*4));want.y-=.03;m.g.position.add(want.sub(h));if(!calm){m.g.position.x+=(Math.random()-.5)*.04;m.g.position.y+=(Math.random()-.5)*.04}if(!xr()){P.pitch*=.8;cam.rotation.set(P.pitch+(calm?0:(Math.random()-.5)*.06),0,calm?0:(Math.random()-.5)*.09)}
  if(t>.5&&!scare.b){scare.b=1;burst(e.clone().addScaledVector(m.dir,.3),160);snd.splat(null);snd.rip(e)}redB.material.opacity=clamp((t-.25)*.5,0,.45);fade(clamp((t-1.2)*4,0,1));if(t>1.9){const n=m.name;m.g.scale.setScalar(scare.s);redB.material.opacity=0;scare=null;fade(0);dead(n)}}
-function dead(n){kicked=true;friends=false;ready=0;net.leave();for(const f of pals)if(f.peer)f.free();goMap('forest');goHome();host=true;rejB.set('REJOIN LOBBY',0xe02040);paintBoard();say(`${n} got you and kicked you out of the lobby. Press REJOIN LOBBY.`,9);pc0.tell('You were kicked by a monster. Press REJOIN LOBBY.');note=time+20}
+function dead(n){trav=null;loadS.visible=false;kicked=true;friends=false;ready=0;net.leave();for(const f of pals)if(f.peer)f.free();goMap('forest');goHome();host=true;rejB.set('REJOIN LOBBY',0xe02040);paintBoard();say(`${n} got you and kicked you out of the lobby. Press REJOIN LOBBY.`,9);pc0.tell('You were kicked by a monster. Press REJOIN LOBBY.');note=time+20}
 function rejoin(){if(!kicked){snd.click();say('You are already in the lobby.',3);return}kicked=false;friends=true;ready=1;note=0;snd.ding();rejB.set('IN THE LOBBY',0x1f7a44);online();paintBoard();say(net.on?'You are back in the lobby.':'Could not connect. You can still play alone.',4)}
 // ---------- playing together ----------
 function coop(dt,e){if(!net.on)return;const os=net.others().filter(o=>!o.presence.p.wt&&!bans()?.has(o.presence.p.f));let ch=false;
@@ -347,8 +378,8 @@ function tick(dt){time+=dt;U.time.value=time;U.g.value.set(1,1,1);if(nz!=lastNz)
  if(host&&!trav){const ps=players(e);if(W.map=='emc'&&!scare)crowdStep(dt,ps);for(const m of mons)if(scare?.m!=m)think(m,dt,ps)}
  for(const m of mons){const d=show(m,dt,e);if(d<near)near=d;if(scare&&!m.g.visible)near=near}noises.length=0;
  if(shake>.001&&!xr()){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake*=.86}
- e=eye();forearms();coop(dt,e);stoneStep(dt,e);bloodStep(dt);mapStep(dt,e);stageStep(e);
- for(const p of props)p.o.visible=p.q==W.map&&Math.hypot(p.x-e.x,p.z-e.z)<p.r;for(const s of stage)if(s.m)s.m.group.visible=W.map=='forest'&&e.y>PY-1;for(const b of buttons)if(b.d||b.g.visible)b.step(dt);
+ e=eye();forearms();coop(dt,e);stoneStep(dt,e);bloodStep(dt);mapStep(dt,e);stageStep(e,dt);
+ for(const p of props)p.o.visible=p.q==W.map&&Math.hypot(p.x-e.x,p.z-e.z)<p.r;for(const b of buttons)if(b.d||b.g.visible)b.step(dt);
  if(xr()&&started&&!scare)hands.forEach(h=>h.src&&pokeStep(h,dt));
  {const x=4.6,z=1.2,on=W.map=='city'&&Math.hypot(x-e.x,z-e.z)<20;if(!on){npc.g.visible=false;npc.fresh=true}else{const a=Math.atan2(-(e.x-x),-(e.z-z)),s=Math.sin(a),c=Math.cos(a);npc.set('me',{n:'',r:self.rgb,e:[x,1.42,z],l:[-s,0,-c],o:0,h:[-1,1].map(k=>{const q=k*.27,w=-.34;return[x+q*c+w*s,.9+Math.sin(time*1.5+k)*.01,z-q*s+w*c,0,Math.sin(a/2),0,Math.cos(a/2),.35,.35]}),a:0,w:self.wear});npc.step(dt);npc.tag.visible=false}}
  pc0.update(dt,e);if(pc0.near&&!near0&&W.map=='forest'&&time>12)say(xr()?'Poke the keys to set your name, color or code.':touch?'Tap the keys to set your name, color or code.':'Click the keys, or press E to type.',5);near0=pc0.near;if(xr()&&pc0.near)hands.forEach((h,i)=>{if(h.src&&pc0.poke(i,h.h.tip(V())))h.src.gamepad?.hapticActuators?.[0]?.pulse?.(.5,30)});if(!xr())$('dot').hidden=!locked;
@@ -362,9 +393,9 @@ let prev=performance.now(),rawDt=0;
 function frame(now){if(crashed)return;const raw=Math.max(0,(now-prev)/1000);prev=now;if(raw>1)gap=1;const dt=Math.min(raw,.05)||.016;rawDt=clamp(raw,dt,.25);tick(dt);xr()?ren.render(scene,cam):post.render();
  if(!xr()&&!document.hidden){slow+=raw;if(++frames==50){if(slow/50>.024&&ratio>.55){ratio*=.8;size()}slow=frames=0}}}
 if(!store('s9bri')){U.bri.value=1.25;$('bri').value=1.25}
-goMap('forest');display('forest');rejB.set('IN THE LOBBY',0x1f7a44);booted=true;labels();dress();$('load').remove();begin();$('start').hidden=false;ren.setAnimationLoop(frame);
+goMap('forest');display('emc');rejB.set('IN THE LOBBY',0x1f7a44);booted=true;labels();dress();$('load').remove();begin();$('start').hidden=false;ren.setAnimationLoop(frame);
 net.onKick=()=>crash();
 net.init(()=>{who();if(net.room&&!ready&&!busy&&!trip&&!kicked)setTimeout(()=>{if(trip||kicked)return;ready=1;online();who();paintBoard()},2500);if(!net.room)ready=0});setInterval(()=>{if(!$('menu').hidden)who()},2000);
 (async()=>{try{const u=await window.claude?.use?.('user');if(u&&await u.canEdit())becomeOwner()}catch(e){}})();
 (async()=>{if(!navigator.xr)return;try{if(await navigator.xr.isSessionSupported('immersive-vr'))autoVR()}catch(e){}})();
-window.pgt=window.bunker=window.sublevel={T,get crowd(){return crowd},ren,scene,cam,rig,P,vel,key,hands,mons,self,buttons,screens,pals,net,level,W,U,eye,tick,place,play,begin,snd,mods,post,moveVR,npc,joinCode,drawMap,say,display,stage,goMap,rejoin,rejB,mapB,cast,pushOut,goHome,safeAt,items,get trav(){return trav},get kicked(){return kicked},get mode(){return mode},get started(){return started},get scare(){return scare},get zone(){return zone},get host(){return host},get time(){return time},get staff(){return staff},set staff(v){staff=v;paintBoard()},get crashed(){return crashed},set lamp(v){lampOn=v},stop(){ren.setAnimationLoop(null)},draw(){post.render()}};
+window.pgt=window.bunker=window.sublevel={T,get crowd(){return crowd},ren,scene,cam,rig,P,vel,key,hands,mons,self,buttons,screens,pals,net,level,W,U,eye,tick,place,play,begin,snd,mods,post,moveVR,npc,joinCode,drawMap,say,display,shelf,shelfPos,shelfOrder,real,tag,stage,goMap,rejoin,rejB,mapB,pushOut,goHome,safeAt,items,get trav(){return trav},get kicked(){return kicked},get mode(){return mode},get started(){return started},get scare(){return scare},get zone(){return zone},get host(){return host},get time(){return time},get staff(){return staff},set staff(v){staff=v;paintBoard()},get crashed(){return crashed},set lamp(v){lampOn=v},stop(){ren.setAnimationLoop(null)},draw(){post.render()}};
