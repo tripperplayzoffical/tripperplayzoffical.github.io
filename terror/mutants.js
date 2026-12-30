@@ -4,12 +4,16 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Beast,beastMug,build,chimpT} from './creatures.js';
 import {lit} from './materials.js';
 import {mat} from './things.js';
+import FACES from './faces.js';
+import {thousand,paint} from './thousand.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),sin=Math.sin,cos=Math.cos;
 const seed=s=>{let q=0;for(const c of s)q=(q*31+c.charCodeAt(0))>>>0;q=q||7;return()=>(q=(q*1664525+1013904223)>>>0)/4294967296};
 const canvas=(w,f)=>{const c=document.createElement('canvas');c.width=c.height=w;f(c.getContext('2d'),w);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t};
-// ---- skin: exactly the player's own fur, face and stomach. Only the fur colour changes
-function hide(o){const c=new T.Color(o.c||o.b);return lit(new T.MeshStandardMaterial({map:chimpT[0],color:c,roughness:.8,metalness:0}),{key:'mutant2',noDirt:1,uniforms:{faceT:{value:chimpT[1]},glowA:{value:o.glow||0}},vHead:'attribute float kind;varying float vK;',vBody:'vK=kind;',fHead:'varying float vK;uniform sampler2D faceT;uniform float glowA;',
- fColor:`{vec3 a=texture2D(map,vMapUv).rgb,b=texture2D(faceT,vMapUv).rgb;diffuseColor.rgb=vK<.5?mix(diffuse,vec3(.8),.22)*.72:vK<1.5?a*diffuse:vK<2.5?b:vK<3.5?vec3(.05,.035,.03):vec3(.62,.54,.4);diffuseColor.a=1.;}`,fNormal:'if(vK>.5&&vK<1.5)totalEmissiveRadiance+=diffuseColor.rgb*glowA;'})}
+// ---- skin: the player's own fur (recoloured) and stomach, with each monster's own face
+const sheet=new Image(),later=[];export const facesReady=new Promise(r=>{sheet.onload=()=>{for(const f of later)f();later.length=0;r()};sheet.onerror=r});sheet.src=FACES;
+function faceOf(o){const i=MUTANTS.indexOf(o),c=document.createElement('canvas');c.width=c.height=112;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.NearestFilter;t.anisotropy=4;const d=()=>{const x=c.getContext('2d');if(o.f)paint(o.f,sheet,x);else x.drawImage(sheet,i%6*112,(i/6|0)*112,112,112,0,0,112,112);t.needsUpdate=true};sheet.complete&&sheet.naturalWidth?d():later.push(d);return t}
+function hide(o,face){const c=new T.Color(o.c||o.b);return lit(new T.MeshStandardMaterial({map:chimpT[0],color:c,roughness:.8,metalness:0}),{key:'mutant2',noDirt:1,uniforms:{faceT:{value:face},glowA:{value:o.glow||0}},vHead:'attribute float kind;varying float vK;',vBody:'vK=kind;',fHead:'varying float vK;uniform sampler2D faceT;uniform float glowA;float fGl=0.;',
+ fColor:`{vec3 a=texture2D(map,vMapUv).rgb,b;vec4 q=texture2D(faceT,vMapUv);b=q.rgb;if(vK>1.5&&vK<2.5)fGl=clamp((1.-q.a)*2.,0.,1.);diffuseColor.rgb=vK<.5?mix(diffuse,vec3(.8),.22)*.72:vK<1.5?a*diffuse:vK<2.5?b:vK<3.5?vec3(.05,.035,.03):vec3(.62,.54,.4);diffuseColor.a=1.;}`,fNormal:'if(vK>.5&&vK<1.5)totalEmissiveRadiance+=diffuseColor.rgb*glowA;totalEmissiveRadiance+=diffuseColor.rgb*fGl*1.1;'})}
 // ---- things they carry or have stuck in them
 const B=(w,h,d,c,x,y,z,o={})=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);return m},Cy=(a,b,h,c,x,y,z,o={},n=12)=>{const m=new T.Mesh(new T.CylinderGeometry(a,b,h,n),mat(c,o));m.position.set(x,y,z);return m},G=(...m)=>{const g=new T.Group();g.add(...m);return g},lamp=(r,c,x,y,z)=>{const m=new T.Mesh(new T.IcosahedronGeometry(r,1),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(2)}));m.position.set(x,y,z);return m};
 const ITEM={
@@ -42,12 +46,12 @@ function shape(o){if(cache.has(o.name))return cache.get(o.name);const by=o.by??.
  for(const t of TN)for(let k=0;k<4;k++){const n=b[t.B[k]][0],q=t.r*(1-k*.22);{const d=t.P[k+1].clone().sub(t.P[k]),l=d.length();M.add(k==3?'claw':'tube',n,new T.Matrix4().compose(t.P[k],new T.Quaternion().setFromUnitVectors(up,d.normalize()),V(q,l*1.06,q)),2,1)}if(o.suck)for(let z=0;z<2;z++)M.add('claw',n,new T.Matrix4().compose(t.P[k].clone().lerp(t.P[k+1],(z+.5)/2).add(V(0,-q*.5,q*.3)),new T.Quaternion().setFromEuler(new T.Euler(2.6,0,0)),V(q*.42,q*.6,q*.42)),0,0)}
  if(o.spikes)for(let i=0;i<o.spikes;i++){const f=i/(o.spikes-1||1);cone('chest',V(0,by+.12-f*(by-hy+.12),-.1+bk*f),V((i%2-.5)*.5,.6-f*.5,-1),.024,.2*(o.spk||1)*(1-.35*Math.abs(f-.4)))}
  if(o.boils)for(let i=0;i<o.boils;i++){const r=seed(o.name+i),a=r()*6.283;M.ball('chest',V(cos(a)*.12*bw,hy+r()*(by-hy+.1),sin(a)*.1),.03+r()*.035,V(1,1,1),0)}
- const g=mergeGeometries(M.P);g.computeBoundingSphere();const res={b,g,mt:hide(o),L,TN,HD,tris:g.index?g.index.count/3:0};cache.set(o.name,res);return res}
-export function makeMutant(o){const m=shape(o),r=build(m.b,m.g,m.mt),B=r.B,out=new T.Group(),mug=[];out.add(r.group);const mesh=r.group.children.find(c=>c.isSkinnedMesh);
+ const g=mergeGeometries(M.P);g.computeBoundingSphere();const face=faceOf(o),res={face,n:0,b,g,mt:hide(o,face),L,TN,HD,tris:g.index?g.index.count/3:0};cache.set(o.name,res);return res}
+export function makeMutant(o){const m=shape(o);m.n++;const r=build(m.b,m.g,m.mt),B=r.B,out=new T.Group(),mug=[];out.add(r.group);const mesh=r.group.children.find(c=>c.isSkinnedMesh);
  m.HD.forEach(([x,y,z,k],i)=>{if(false)mug.push(beastMug(B['head'+i],V(0,0,0),k,{eye:o.noeyes?0:undefined,glow:new T.Color(...(o.eyes||[2.6,.5,.3])),pupil:.1,many:o.many,teeth:o.teeth||11,tooth:o.tooth||.42,wide:o.wide||1.2}))});
  for(const[k,bone,x,y,z,s,rx=0,ry=0,rz=0]of o.items||[]){const g=ITEM[k]();g.position.set(x,y,z);g.scale.setScalar(s);g.rotation.set(rx,ry,rz);B[bone].add(g)}
  const y0=B.hip.position.y,sz=o.size||1;out.scale.setScalar(sz);let w=0,last=0;const N=m.L.length/2;
- return{group:out,B,mesh,mats:m.mt,tris:m.tris,height:(Math.max(...m.HD.map(h=>h[1]+.16*h[3]))+(o.horns?.12:0))*sz,headPos:v=>B.head0.getWorldPosition(v),
+ return{o,group:out,B,mesh,mats:m.mt,tris:m.tris,height:(Math.max(...m.HD.map(h=>h[1]+.16*h[3]))+(o.horns?.12:0))*sz,headPos:v=>B.head0.getWorldPosition(v),
   // p: how far it has walked, mad: 0 calm, 1 hunting, 2 in your face
   animate(p,sp,t,mad,fr,e){const dt=Math.min(.1,Math.max(0,t-last));last=t;if(fr)return;w+=(Math.min(1,sp/1.8)-w)*(1-Math.exp(-dt*8));const A=p*6.283,run=Math.min(1,Math.max(0,sp-3)/3),br=sin(t*1.7+sz),J=mad>1;
    B.hip.position.y=y0+Math.abs(sin(A))*.05*w+br*.008;B.hip.rotation.set(.08*w+.14*run-(J?.12:0),sin(A)*.12*w,sin(A)*.07*w+(o.lean||0));B.chest.rotation.set(br*.03+(J?-.1:0),-sin(A)*.12*w,sin(t*.8)*.03);
@@ -55,6 +59,8 @@ export function makeMutant(o){const m=shape(o),r=build(m.b,m.g,m.mt),B=r.B,out=n
    for(const f of mug)f(J?.62+sin(t*33)*.1:mad?.32+.14*sin(t*7):.09+.05*br);
    for(const a of m.L){const f=A+(a.s>0?Math.PI:0)+a.j*2.1,R=B['arm'+a.n],F=B['fore'+a.n],H=B['hand'+a.n];if(a.up){const g=J?1.1+.3*sin(t*17+a.j+a.s):mad?.55+.25*sin(t*5+a.j*2+a.s):.16*sin(t*1.3+a.j*1.7+a.s);R.rotation.set(-g,0,a.s*(.1*sin(t*1.1+a.j)+(J?-.2:0)));F.rotation.x=-g*.45;H.rotation.x=.4*sin(t*2.1+a.s+a.j)}else{const u=J&&a.j==0?1.35:0;R.rotation.set(-sin(f)*.6*w-u,0,a.s*(.04+.03*sin(t+a.j)-(u?.3:0)));F.rotation.x=-Math.max(0,cos(f))*.7*w-(u?.35:0);H.rotation.x=Math.max(0,cos(f))*.5*w}}
    for(const q of m.TN)q.B.forEach((ix,k)=>{const x=B[m.b[ix][0]],s=t*(mad?3.4:1.5)-k*.85+q.i*1.7;x.rotation.set((.13+.05*k)*sin(s)*(mad?1.5:1)+.12*w,0,(.16+.05*k)*sin(s*.83+1))})}}}
+// give back everything a monster used, once nobody is using it. There are over a thousand, so they can't all stay loaded
+export function freeMutant(c){c.mesh.skeleton.dispose();c.group.traverse(x=>{if(x.isMesh&&x!=c.mesh)x.geometry.dispose()});const m=cache.get(c.o.name);if(m&&--m.n<=0&&c.o.made){m.g.dispose();m.mt.dispose();m.face.dispose();cache.delete(c.o.name)}}
 // ---------------------------------------------------------------- who lives where
 const m=(name,map,o)=>({name,map,walk:1.6,run:5,...o});
 export const MUTANTS=[
@@ -81,3 +87,4 @@ export const MUTANTS=[
  m('Slag Hound','volcano',{c:'#c81408',fur:'cracks',a:'#2a1210',b:'#ff8a20',iris:'#ffffff',face:'maw',nomug:1,glow:0.42,by:.56,hy:.48,back:-.3,heads:[[0,.72,.24,1.1]],spikes:7,spk:1.3,horns:['side'],arms:[[0,.12,.26,.4],[-.02,-.08,.3,.02],[-.05,-.24,.26,-.36]],tent:[['back',1,.6,.03]],run:6.6}),
  m('Magma Mawmaw','volcano',{c:'#ff2808',huge:1,size:5.4,fur:'cracks',a:'#120606',b:'#ff3a00',iris:'#ffd020',face:'maw',nomug:1,glow:0.66,bw:1.8,bd:1.6,gut:1.7,horns:['bull','crest'],boils:9,arms:[[.04,.08,.52,.34,0,1.6],[-.1,-.08,.5,-.2,0,1.3],[.1,.04,.44,.4,.3,1.1]],tent:[['back',3,.8,.05]],run:5.6,walk:2}),
  m('The Everything','emc',{c:'#9030ff',huge:1,size:6.5,fur:'quilt',a:'#4a1a6a',b:'#c08020',iris:'#40ff80',face:'many',glow:0.12,nomug:1,bw:2,bd:1.7,hump:1.4,heads:[[-.42,1.1,.14,.9,.5],[-.15,1.4,.08,1.1,.1],[.18,1.36,.1,1,-.15],[.45,1.02,.14,.85,-.5]],horns:['bull'],fin:1,arms:[[.03,.1,.52,.36,0,1.6],[-.06,0,.62,.02,0,1.3],[-.12,-.14,.5,-.34,0,1.2],[.12,.04,.5,.38,.35,1.1]],tent:[['back',5,.95,.05],['belly',4,.6,.04]],items:[['sign','chest',-.1,.1,-.14,1.1,-.5],['crystal','chest',.12,.08,-.12,1.4,-.7],['anchor','hand0L',0,.1,.05,1.4,1.1]],run:6.4,walk:2.4})];
+export const ALL=[...MUTANTS,...thousand(MUTANTS.map(m=>m.name))];

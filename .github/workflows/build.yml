@@ -19,6 +19,8 @@ jobs:
           HAVE=$(gh release view --json assets -q '.assets[].name' || true)
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! echo "$HAVE" | grep -q '\.apk$'; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=all" >> "$GITHUB_ENV"
           # a new game only builds its own APK and joins the newest release, so the other APKs stay exactly as they are
+          # "[new apk NAME.apk]" in the commit message remakes just that one
+          elif ONE=$(git log -1 --format=%B | sed -n 's/.*\[new apk \([A-Z-]*\.apk\)\].*/\1/p' | head -1); [ -n "$ONE" ]; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=$ONE" >> "$GITHUB_ENV"
           elif ! echo "$HAVE" | grep -q FERAL-BASE.apk; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=FERAL-BASE.apk" >> "$GITHUB_ENV"
           elif ! echo "$HAVE" | grep -q DRIFTLIGHT.apk; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=DRIFTLIGHT.apk" >> "$GITHUB_ENV"
           elif ! echo "$HAVE" | grep -q THE-LAB.apk; then echo "APK=yes" >> "$GITHUB_ENV"; echo "ONLY=THE-LAB.apk" >> "$GITHUB_ENV"
