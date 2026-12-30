@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Glowdrop Royale</title>
+<meta name="description" content="Glowdrop Royale, a Gorilla Tag style 3D fangame. Walk around a spaceship with a computer, shop, face room and staff room, pick one of six teams and a role each round, and fight other teams on a smoky warzone island. Also has a story set in a dark forest and lab with two bosses, and a horror lab mode with fuses and monsters.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>
+// An installed app may open VR by itself, so ask at once: the permission from tapping the icon can run out while the game loads.
+window.isApp=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||window.getDigitalGoodsService!==undefined&&!matchMedia('(display-mode:browser)').matches;
+if(navigator.xr&&isApp)window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
+</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1b1e48">
+<style>@font-face{font-family:Figtree;src:url(figtree.woff2);font-weight:300 900}@font-face{font-family:'Lilita One';src:url(lilita.woff2)}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#f4f3ff;--pan:#1b1e48e6;--line:#4a4f8f;--go:#ff7352;--mint:#4dffd2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a3a78;color:var(--ink);font:700 15px/1.3 Figtree,system-ui,sans-serif;color-scheme:dark;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,.big{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-height:1}
+[hidden]{display:none!important}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#0a0806a0 115%)}
+.ui{position:fixed;inset:0;pointer-events:none}.ui>*{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Game view"></canvas><div id="vig"></div>
+<style>
+#lobby h1{position:absolute;left:18px;top:14px;font-size:clamp(34px,8.5vw,64px);text-shadow:0 3px 0 #1b1e48;pointer-events:none}
+#bits{position:absolute;right:14px;top:14px;background:var(--pan);padding:9px 14px;border-radius:12px;color:var(--mint)}
+#dock{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#1b1e4800,#1b1e48f0 30%)}
+#tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#tabs button{flex:none;min-height:44px;padding:0 13px;border-radius:11px;background:#2b2f68}#tabs button[aria-pressed=true]{background:var(--ink);color:#1b1e48}
+#items{display:flex;gap:8px;overflow-x:auto;min-height:92px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;touch-action:pan-x}
+#items button{flex:none;width:80px;height:90px;border-radius:12px;background:#2b2f68;padding:4px;font-size:13px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;touch-action:pan-x}
+#items button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--mint)}#items img,#items i{width:54px;height:54px;border-radius:10px}#items i{display:block;margin-top:2px}#items .pr{color:var(--mint)}
+.row{display:flex;gap:10px;align-items:stretch}.go{background:var(--go);font:400 26px "Lilita One",Figtree,sans-serif;min-height:58px;border-radius:15px;flex:1;box-shadow:0 5px 0 #b23c25}.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b23c25}
+.alt{background:#2b2f68;min-height:58px;border-radius:15px;padding:0 14px}
+#help{position:absolute;left:18px;top:clamp(56px,14vw,84px);max-width:330px;font-weight:500;text-shadow:0 1px 4px #1b1e48;pointer-events:none}
+@media(min-width:760px) and (min-height:480px){#dock{left:auto;top:80px;width:400px;background:none;justify-content:flex-end}#items{flex-wrap:wrap;overflow-y:auto;overflow-x:hidden;max-height:50vh;background:var(--pan);padding:10px;border-radius:14px;align-content:flex-start;touch-action:pan-y}#items button{touch-action:pan-y}#tabs{flex-wrap:wrap}}
+@media(max-width:600px) and (orientation:portrait){#bits{right:auto;left:18px;top:102px}}
+@media(max-height:479px) and (orientation:landscape){#dock{left:auto;width:52%;background:none}}
+</style>
+<div class="ui" id="lobby"><h1 id="lt">Glowdrop Royale</h1><div id="help"></div><div id="bits"></div>
+<div id="dock"><div id="tabs"></div><div id="items"></div>
+<div class="row"><button class="alt" id="diff"></button><button class="go" id="play">Loading</button><button class="alt" id="vr" hidden>VR</button><button class="alt" id="snd">Sound on</button></div></div></div>
+<style>
+#hud{font-variant-numeric:tabular-nums}#hud>*{position:absolute}
+#map{left:10px;top:10px;width:118px;height:118px;border-radius:50%;border:3px solid #1b1e48;background:#3a3a78}#map.xl{width:min(82vw,82vh);height:min(82vw,82vh);left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px;z-index:5}
+#info{left:10px;top:134px;width:118px;text-align:center;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+#stat{right:10px;top:10px;display:flex;gap:6px}#stat span,#stat button{background:var(--pan);border-radius:10px;padding:8px 11px;min-height:36px}#stat button{min-width:44px}
+#feed{right:10px;top:56px;text-align:right;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none;max-width:46vw}#feed div{margin-bottom:3px}
+#msg{left:50%;top:21%;transform:translateX(-50%);width:min(80vw,460px);text-align:center;font:400 26px/1.1 "Lilita One",Figtree,sans-serif;text-shadow:0 2px 0 #1b1e48,0 0 12px #1b1e48;pointer-events:none;transition:opacity .3s}
+#cross{left:50%;top:50%;width:26px;height:26px;margin:-13px;pointer-events:none;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0006;opacity:.9}#cross::after{content:"";position:absolute;left:9px;top:9px;width:4px;height:4px;border-radius:2px;background:#fff}#cross.hit{border-color:#ff5a4a;transform:scale(1.35)}
+#bars{left:50%;bottom:12px;transform:translateX(-50%);width:min(38vw,300px);pointer-events:none}#bars div{height:17px;background:#1b1e48cc;border-radius:7px;overflow:hidden;position:relative;margin-top:5px}#bars i{display:block;height:100%;width:0}#bars b{position:absolute;inset:0;font-size:13px;line-height:17px;text-align:center;text-shadow:0 1px 2px #000}#sh{background:#46b8ff}#hp{background:#59dd74}
+#slots{right:12px;display:flex;gap:6px;bottom:12px}#slots button{width:66px;height:58px;border-radius:11px;background:var(--pan);border:3px solid #0000;padding:0;font-size:13px;position:relative;overflow:hidden}#slots button.on{background:#3b4192}#slots img{position:absolute;inset:0 0 10px;margin:auto;height:42px}#slots span{position:absolute;right:4px;bottom:1px;text-shadow:0 1px 2px #000}
+.tb{border-radius:50%;background:#1b1e48b0;border:3px solid #ffffff55;display:grid;place-items:center;font-size:14px}.tb.dn{background:#fff6}
+#bf{width:84px;height:84px;right:18px;bottom:158px;background:#ff7352cc}#bj{width:74px;height:74px;right:112px;bottom:92px}#br{width:52px;height:52px;right:22px;bottom:92px;font-size:13px}#bh{width:58px;height:58px;right:118px;bottom:180px;font-size:13px;color:var(--mint)}
+#take{left:50%;bottom:92px;transform:translateX(-50%);background:var(--pan);border-radius:12px;min-height:44px;padding:0 16px}
+#stick{width:120px;height:120px;border-radius:50%;border:3px solid #ffffff44;left:22px;bottom:34px;pointer-events:none}#stick i{position:absolute;left:31px;top:31px;width:52px;height:52px;border-radius:50%;background:#ffffff66}
+#hurt{inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #ff2d2d;opacity:0}#void{inset:0;pointer-events:none;background:#7a1fd038;opacity:0;transition:opacity .4s}
+.dmg{position:fixed;pointer-events:none;font:400 22px "Lilita One",Figtree,sans-serif;text-shadow:0 2px 0 #1b1e48;left:0;top:0}
+@media(max-width:560px){#bars{left:12px;transform:none;bottom:76px;width:38vw}#slots{left:12px;right:12px;justify-content:center}#stick{bottom:134px}#bj{bottom:88px}#br{bottom:88px}#bf{bottom:152px}#bh{bottom:172px}#take{bottom:270px}}
+@media(max-height:430px){#map{width:92px;height:92px}#info{top:106px;width:92px;font-size:13px}#bf{bottom:142px}#bh{bottom:164px}#stick{bottom:20px}}
+body:not(.touch) :is(.tb,#stick){display:none}
+#lk,#vr2{display:none}body[data-gm=hub] :is(#lk,#vr2:not([hidden])){display:block}
+body[data-gm=hub] :is(#map,#info,#bars,#slots,#br,#bh,#alive,#kills,#quit,#feed,#obj,#way){display:none}body[data-gm=story] :is(#feed,#alive,#kills,#info){display:none}
+body:not([data-gm=br]) #msg{top:36%}body[data-gm=hub] #take{bottom:24%}body[data-gm=hub] #bj{bottom:40px;right:112px}body[data-gm=hub] #bf{bottom:70px}
+body[data-gm=br] #obj{display:none}
+#pc{display:grid;place-items:center;background:#0b0c1ca0}#pc>div{background:#1b1e48;border-radius:20px;padding:16px 20px;width:min(90vw,360px);max-height:96vh;overflow:auto;display:grid;gap:8px}#pc h2{font-size:28px}#pc label{display:block}#pcn{display:block;width:100%;font:700 20px monospace;padding:9px 12px;border-radius:10px;border:2px solid var(--line);background:#06150f;color:#4dffa0;margin-top:4px;-webkit-user-select:text;user-select:text}#pc input[type=range]{width:100%;height:30px;accent-color:var(--go);touch-action:none}#pcs{height:34px;border-radius:10px}#pc .go{min-height:50px}#pc small{font-size:13px;font-weight:500;color:#c9ccf0}#pc a{color:var(--mint)}
+.pt{display:flex;gap:6px}.pt button{flex:1;min-height:44px;border-radius:11px;background:#2b2f68}.pt button[aria-pressed=true]{background:var(--ink);color:#1b1e48}#pcA,#pcG2{display:grid;gap:8px}.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 14px;border-radius:13px;background:#2b2f68;text-align:left}.sw em{display:block;font-style:normal;font-weight:500;font-size:13px;color:#c9ccf0}.sw b{min-width:52px;padding:7px 0;text-align:center;border-radius:9px;background:#4a4f8f}.sw[aria-pressed=true] b{background:#59dd74;color:#0d2a16}
+#clk{left:50%;top:10px;transform:translateX(-50%);background:var(--pan);border-radius:12px;padding:5px 16px 6px;text-align:center;pointer-events:none;font-size:13px;line-height:1.2;white-space:nowrap}#clk span{display:block;color:#c9ccf0}#clk b{display:block;font:400 28px/1 "Lilita One",Figtree,sans-serif;font-variant-numeric:tabular-nums}#clk.low b{color:#ff9a7a}body[data-spec] #info{display:none}
+@media(max-width:560px){#clk{left:10px;transform:none}body[data-gm=br]:not([data-spec]) #clk{left:138px;top:54px}#feed{top:108px}body[data-gm=hub] #talk{top:72px!important}}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}#scare{position:fixed;inset:0;background:#000;display:grid;place-items:center;pointer-events:none}#scare img{width:min(90vw,90vh);image-rendering:auto}#scare.go img{animation:sc .85s ease-in}@keyframes sc{0%{transform:scale(.25)}25%{transform:scale(1.5) rotate(-4deg)}45%{transform:scale(1.35) rotate(5deg)}70%{transform:scale(1.7) rotate(-3deg)}100%{transform:scale(2.4)}}
+#scope{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at center,#0000 0,#0000 38vmin,#000 38.6vmin)}#scope::before,#scope::after{content:"";position:absolute;background:#000c}#scope::before{left:50%;top:calc(50% - 38vmin);width:2px;height:76vmin;margin-left:-1px}#scope::after{top:50%;left:calc(50% - 38vmin);height:2px;width:76vmin;margin-top:-1px}
+#ba{width:58px;height:58px;right:192px;bottom:120px;font-size:13px}body[data-gm=hub] #ba,body[data-lab="1"] #map{display:none}body[data-lab="1"] #obj{top:12px;width:190px}body[data-lab="1"] #talk{left:212px}body[data-spec] :is(#map,#bars,#slots,#br,#bh,#bf,#ba,#obj){display:none}body[data-spec] #info{top:12px}body[data-gm=story] :is(#br):empty{display:none}
+#obj{left:10px;top:136px;width:190px;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}#obj b{display:block;color:var(--mint)}
+#way{left:0;top:0;pointer-events:none;text-align:center;width:70px;margin:-14px 0 0 -35px;text-shadow:0 1px 3px #000;font-size:14px}#way i{display:block;width:16px;height:16px;margin:0 auto 2px;background:var(--mint);border:2px solid #1b1e48;transform:rotate(45deg)}
+#talk{left:118px;top:10px;width:min(430px,48vw);background:var(--pan);border-radius:14px;padding:8px 12px 8px 8px;display:flex;gap:10px;align-items:center;text-align:left;font-weight:500;line-height:1.25}#talk img{width:50px;height:50px;flex:none;border-radius:10px;background:#0b0c1c}#talk b{display:block;color:#ff9dc4}#talk em{font-style:normal}
+body[data-gm=hub] #talk{left:10px}#boss{left:50%;top:76px;transform:translateX(-50%);width:min(34vw,320px);text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}#boss div{height:12px;border-radius:6px;background:#1b1e48cc;overflow:hidden}#boss i{display:block;height:100%;background:#c06bff}
+@media(max-width:560px){#talk{left:10px;top:206px;width:calc(100vw - 20px)}#boss{top:58px;left:auto;right:10px;transform:none;width:48vw}#obj{width:200px}#obj{top:134px}body[data-gm=hub] #talk{top:58px}body[data-gm=hub] #take{bottom:200px}}
+@media(max-height:430px){#obj{top:108px;width:150px;font-size:13px}#ba{right:196px;bottom:86px}}
+@media(max-width:560px){#ba{right:26px;bottom:248px}body[data-lab="1"] #talk{left:10px;top:84px}}
+#end{display:grid;place-items:center;background:#1b1e4890}#end>div{background:#1b1e48;border-radius:20px;padding:22px;width:min(88vw,380px);text-align:center}#end h2{font-size:42px}#end p{margin:10px 0 16px;font-weight:500}
+</style>
+<div id="scope" hidden></div><div class="ui" id="hud" hidden><div id="void"></div><div id="hurt"></div><canvas id="map" width="260" height="260" aria-label="Map"></canvas><div id="info"></div>
+<div id="stat"><span id="alive"></span><span id="kills"></span><button id="lk">Shop</button><button id="vr2" hidden>VR</button><button id="view">View</button><button id="quit">Leave</button></div><div id="feed"></div><div id="msg" role="status"></div><div id="clk" role="timer" hidden><span></span><b></b></div><div id="cross"></div><div id="obj"></div><div id="way"><i></i><b></b></div><button id="talk" hidden><img alt=""><span><b>Tilly</b><em></em></span></button><div id="boss" hidden><b>The Warden</b><div><i></i></div></div>
+<div id="bars"><div><i id="sh"></i><b id="sht"></b></div><div><i id="hp"></i><b id="hpt"></b></div></div>
+<button id="take" hidden></button><div id="slots"></div><div id="stick"><i></i></div>
+<button class="tb" id="ba" hidden>Aim</button><button class="tb" id="bf">Fire</button><button class="tb" id="bj">Jump</button><button class="tb" id="br">Load</button><button class="tb" id="bh">Heal</button></div>
+<div id="fade"></div><div id="scare" hidden><img alt=""></div>
+<div class="ui" id="pc" hidden><div><h2>Computer</h2><div class="pt"><button id="pt0">Player</button><button id="pt1">Game</button></div><div id="pcA"><label>Name<input id="pcn" maxlength="12" autocomplete="off" spellcheck="false"></label><div id="pcs"></div><label>Red <b id="pvR"></b><input id="pcR" type="range" min="0" max="9"></label><label>Green <b id="pvG"></b><input id="pcG" type="range" min="0" max="9"></label><label>Blue <b id="pvB"></b><input id="pcB" type="range" min="0" max="9"></label></div><div id="pcG2" hidden><button class="sw" id="pbot"><span>Bots<em>Off means rounds are just you</em></span><b></b></button><button class="sw" id="paut"><span>Auto start<em>Rounds start when the timer runs out</em></span><b></b></button></div><button class="go" id="pcd">Save</button><small>Capuchin model based on <a href="https://sketchfab.com/3d-models/capuchin-remake-player-blender-a13bb1eee00b4e6aae6de9825ad14678">Capuchin-remake-player-blender</a> by jeanettedawson803, <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, re-rigged and recoloured.</small></div></div>
+<div class="ui" id="end" hidden><div><h2 id="et"></h2><p id="ep"></p><div class="row"><button class="alt" id="el">Ship</button><button class="go" id="ea">Drop again</button></div></div></div>
+<script src="model.js"></script><script src="faces.js"></script><script src="teams.js"></script><script src="flags.js"></script><script type="module" src="game.js"></script>
+</body></html>
