@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Purplefishes Gorilla Terror</title><meta name="description" content="Swing, climb and run from mutants in nine huge maps. Play in your browser or in VR, alone or with friends.">
+<title>Purplefishes Gorilla Terror</title><meta name="description" content="Swing, climb and run from mutants in eight huge maps. Play in your browser or in VR, alone or with friends.">
 <script>
 // An installed app may open VR by itself, so ask at once: the permission from tapping the icon can run out while the game loads.
 if(navigator.xr&&(matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||window.getDigitalGoodsService!==undefined&&!matchMedia('(display-mode:browser)').matches))window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
@@ -45,7 +45,7 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <canvas id="map" width="750" height="600" hidden aria-label="Facility map"></canvas>
 <div id="fade"></div>
 <div id="timer" hidden></div>
-<div id="start" hidden><div><h1>Purplefishes Gorilla Terror</h1><p>Nine huge dark maps full of mutants. Friends join by opening this same page.</p><div class="row"><button class="go" id="here">Play here</button><button class="go" id="hop">Play in VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Has loud jumpscares and cartoon blood.</p></div></div>
+<div id="start" hidden><div><h1>Purplefishes Gorilla Terror</h1><p>Eight huge dark maps full of mutants. Friends join by opening this same page.</p><div class="row"><button class="go" id="here">Play here</button><button class="go" id="hop">Play in VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Has loud jumpscares and cartoon blood.</p></div></div>
 <div id="crash" hidden><div><h1 id="crashT">Game crashed</h1><p id="crashP">You were hit by the kick hammer. Your name, color, coins, level and cosmetics are all saved.</p><button class="go" id="rejoin">Rejoin</button></div></div>
 <div id="menu" hidden><div>
 <h1 id="ttl">Paused</h1>
@@ -57,7 +57,7 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <details open><summary>How to play</summary>
 <p><b>Keyboard:</b> WASD move, mouse looks, Shift runs, Space jumps, C crouches, F light. E types on the computer, click presses buttons, M opens the map.</p>
 <p><b>VR:</b> swing your arms to move. Y shows the map, A or B turns the light on and off.</p>
-<p><b>Goal:</b> explore nine huge dark maps, grab <b>shiny stones</b> and buy cosmetics in the CITY.</p>
+<p><b>Goal:</b> explore eight huge dark maps, grab <b>shiny stones</b> and buy cosmetics in the CITY.</p>
 <p><b>Getting around:</b> go up the ramp in the pillar for the tunnels. The hole in the middle drops you into the forest, and the glowing tube next to the pillar shoots you back up. Every map has launch pads.</p>
 <p><b>Monsters:</b> when the music goes crazy, one is chasing you. Climb high or run for a tunnel. If one gets you, you are kicked out of the lobby: press REJOIN LOBBY in the pillar.</p>
 </details>

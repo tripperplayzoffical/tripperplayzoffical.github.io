@@ -1,4 +1,4 @@
-// The world: a spawn pillar in a dark forest, and eight more huge maps reached through tunnels. All layouts are original and grown from code.
+// The world: a spawn pillar in a dark forest, and seven more huge maps reached through tunnels. All layouts are original and grown from code.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {lit,U} from './materials.js';
