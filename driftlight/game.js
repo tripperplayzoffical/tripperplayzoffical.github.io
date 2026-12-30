@@ -1,7 +1,7 @@
-// Driftlight: swing, climb and keep the Spark away from your doubles. Alone or with friends, in a browser or in VR.
+// Driftlight: swing, climb and keep the Spark away from the monsters. Alone or with friends, in a browser or in VR.
 import * as T from 'three';
 import {loadPack,got} from './pack.js';
-import {makeDouble} from './doubles.js';
+import {makeBeast,loadBeasts} from './beasts.js';
 import {staffPanel,staffTable} from './staffroom.js';
 import {buildLevel,topAt,MAP,ZONES,zoneAt,SAFE,cellAt,OUT,COLS,ROWS,C,H,ROOMS} from './level.js';
 import {makeMaterials,U} from './materials.js';
@@ -36,17 +36,17 @@ const earlySet=window.earlyVR?.then(async s=>{if(!s||booted)return;try{await ren
 const scene=new T.Scene();scene.background=new T.Color(0xc06a48);scene.fog=new T.FogExp2(0xb8664e,.0075);
 const cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.04,320),rig=new T.Group();rig.add(cam);scene.add(rig);
 let ratio=Math.min(devicePixelRatio,1.5);
-await step('Lighting the lanterns…',12);await Promise.all([loadPack(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira'),document.fonts?.load('16px Pixel')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
+await step('Lighting the lanterns…',12);await Promise.all([loadPack(),loadBeasts(),chimpReady,Promise.race([Promise.all([document.fonts?.load('400 40px "Saira Stencil One"'),document.fonts?.load('600 40px Saira'),document.fonts?.load('16px Pixel')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]);const mats=makeMaterials();
 await step('Raising the lighthouse…',40);const level=buildLevel(scene,mats);
-await step('Something looks like you…',58);
-// br: which brain it uses. vo: whose voice. look: how this double differs from a player
+await step('Something is in the water…',58);
+// br: which brain it uses. vo: whose voice. look: which model it wears, and its size
 const me0=()=>({rgb:self.rgb,wear:self.wear}),mons=[
- {kind:'copy',br:'orderly',vo:'half',name:'Copycat',walk:1.5,run:4.5,h:1.05,first:22,home:[12,18],look:{coat:null,shy:1,eyes:0xffffff},say:'Someone here looks exactly like you. It is not a friend.'},
- {kind:'tide',br:'foreman',vo:'drift',name:'Big Tide',walk:1.1,run:2.1,h:1.9,first:45,home:[38,20],look:{size:1.95,coat:0x0c2a33,eyes:0x5affe0},say:'Slow, heavy hands on the ground. Big Tide knows where you are.'},
- {kind:'pocket',br:'pip',vo:'pip',name:'Pocket',walk:2,run:4.4,h:.5,first:70,home:[30,33],look:{size:.52,coat:0x7a1630,eyes:0xffd23a},say:'Something tiny is running around. Shine your light at it.'},
- {kind:'stone',br:'subject',vo:'subject',name:'Stone',walk:2,run:5.6,h:1.2,first:100,home:[8,33],look:{size:1.18,coat:0x4a4a4e,eyes:0xff5a3a},say:'Stone only moves when nobody looks at it.'},
- {kind:'hark',br:'hush',vo:'hush',name:'Hark',walk:1.5,run:5,h:1,first:12,home:[24,6],look:{size:1.05,coat:0x090910,eyes:0x3a4aff},say:'Hark cannot see. It hears every step in the water.'}];
-for(const m of mons){m.c=makeDouble(m.look,me0);m.g=m.c.group;scene.add(m.g);await step('Waking '+m.name+'…',62+mons.indexOf(m)*6)}
+ {kind:'copy',br:'orderly',vo:'half',name:'Copycat',walk:1.5,run:4.5,h:1.15,first:22,home:[12,18],look:{model:'copy',shy:1},say:'A rag doll is wearing your color. Do not let it hug you.'},
+ {kind:'tide',br:'foreman',vo:'drift',name:'Big Tide',walk:1.1,run:2.1,h:1.9,first:45,home:[38,20],look:{model:'tide'},say:'Something huge climbed out of the sea. Big Tide knows where you are.'},
+ {kind:'pocket',br:'pip',vo:'pip',name:'Pocket',walk:2,run:4.4,h:.5,first:70,home:[30,33],look:{model:'pocket',size:1.2},say:'Something tiny is running around. Shine your light at it.'},
+ {kind:'stone',br:'subject',vo:'subject',name:'Stone',walk:2,run:5.6,h:1.2,first:100,home:[8,33],look:{model:'stone'},say:'Stone only moves when nobody looks at it.'},
+ {kind:'hark',br:'hush',vo:'hush',name:'Hark',walk:1.5,run:5,h:1,first:12,home:[24,6],look:{model:'hark'},say:'Hark cannot see. It hears every step in the water.'}];
+for(const m of mons){m.c=makeBeast(m.look,me0);m.g=m.c.group;scene.add(m.g);await step('Waking '+m.name+'…',62+mons.indexOf(m)*6)}
 
 const hands=[-1,1].map((s,i)=>{const h=makeHand({fur:0xb0aaa4});h.group.scale.set(-s*1.15,1.15,1.15);const f=makeForearm({fur:0xb0aaa4});scene.add(h.group,f);
  const c=ren.xr.getController(i);rig.add(c);const o={s,h,f,c,src:null,ca:.2,cb:.2,pos:V(),last:V(),touch:false,curl:.25,old:{}};
@@ -67,7 +67,7 @@ const mods={};const saved=/^([0-9])([0-9])([0-9])$/.exec(store('s9rgb')||''),sel
 const save=()=>{store('s9save',JSON.stringify({gold:self.gold,own:self.own,wear:self.wear,keys:self.keys,friends:self.friends,id:self.id}));store('s9rgb',self.rgb.join(''));store('s9name',self.name)};const pid=i=>{const t=String(i||'').toUpperCase().replace(/[^A-Z0-9]/g,'').padEnd(8,'0');return t.slice(0,4)+'-'+t.slice(4,8)},fmt=n=>Math.round(n).toLocaleString('en-US');save();
 const GOLDC=new T.Color(1.9,1.25,.3);const dress=()=>{const c=mods.gold?GOLDC:rgb(self.rgb);for(const h of hands)for(const o of[h.h.group,h.f])o.traverse(m=>{if(m.isSkinnedMesh)m.material.color.copy(c)});for(const h of hands)wearing(h.h.group,[self.wear[2]])};
 // stand-ins for things only the other game has, so the shared pieces run as they are
-const limbs=0,look3=()=>false,KIND=()=>({eye:1.12,boost:1}),fast=()=>time<boost?1.55:1,held=()=>false;let heldBy=null,ogT=0,boost=-1,leap=0;
+const limbs=0,look3=()=>false,KIND=()=>({eye:1.12,boost:1}),fast=()=>1.55,held=()=>false;let heldBy=null,ogT=0,boost=-1,leap=0;
 
 // ---------- headlamp and dust ----------
 const lamp=new T.SpotLight(0xffecd0,0,30,.62,.6,.75);
@@ -362,7 +362,7 @@ const makeIt={
 const items=[],put=(k,x,y,z,o={})=>items.push({k,home:V(x,y,z),p:V(x,y,z),ry:o.ry??rnd(6),r0:o.ry??0,c:o.c,n:0,by:'',sd:1,vy:0,dead:0,h:null});
 // the Spark comes up in a new place each time
 const SPOTS=[[75,.1,61],[60,1.2,20],[108,1.5,48.2],[47,1.6,72.4],[24.5,.1,88],[98,.1,97],[34,1.6,56],[75,9.9,52.5]];put('spark',...SPOTS[0]);
-for(const[x,y,z]of[[63,.1,86],[82,1.2,24],[88,3.5,61.8],[90,.9,97.6],[24.5,.1,74],[107,1.45,48.8]])put('soda',x,y,z);
+for(const[x,y,z]of[[63,.1,86],[82,1.2,24],[88,3.5,61.8],[90,.9,97.6],[24.5,.1,74],[107,1.45,48.8]])put('gold',x,y,z);
 for(const[x,y,z]of[[37,1.2,16.5],[46,1.2,16.5],[82,1.2,13.5],[72,1.2,13.5],[60,1.2,13],[34.6,1.6,56.4],[47,1.6,71],[108,1.6,66.4],[104,1.6,34.4],[106.4,1.4,48],[112,1.4,49.6],[73,9.9,53],[77,9.9,53],[87,3.5,61.8],[75,3.5,58],[24,.1,99],[40,.1,102],[45,.1,90],[25,.1,80],[90,.9,97.4],[99,.9,97.4],[104,.1,90],[84,.1,106],[22,.1,46],[120,.1,52],[100,.1,24],[30,.1,30],[118,.1,34],[66,.1,72],[96,.1,72]])put('gold',x,y,z);
 items.forEach((i,n)=>{i.id=n;i.g=makeIt[i.k](i);scene.add(i.g)});
 const mine=()=>items.find(i=>i.h),resetItems=()=>{spark.home.set(...SPOTS[0]);for(const i of items){i.n=0;i.by='';i.h=null;i.dead=0;i.vy=0;i.p.copy(i.home);i.ry=i.r0}};
@@ -393,7 +393,7 @@ function itemStep(dt,e){for(const i of items){if(i.dead>0){i.dead-=dt;if(i.dead<
   if(i.h&&i.k=='gold'&&!xr()&&Math.hypot(e.x-BUY.x,e.z-BUY.z)<1.9)sell(i)}
  if(xr()&&started&&!scare)for(const h of hands){if(!h.src)continue;const g=h.cb>.6,t=h.ca>.75;if(g&&!h.old.ig){let b=null,bd=9;for(const i of items){if(i.by||i.dead>0)continue;const d=mid(i).distanceTo(h.pos);if(d<REACH[i.k]&&d<bd){bd=d;b=i}}if(b)take(b,h)}if(!g&&h.old.ig){const i=items.find(q=>q.h==h);if(i)drop(i)}if(t&&!h.old.it)useItem(h);h.old.ig=g;h.old.it=t}
  sparkStep(dt,e)}
-// ---------- the Spark: whoever holds it is safe from the doubles, until it burns out or someone takes it ----------
+// ---------- the Spark: whoever holds it is safe from the monsters, until it burns out or someone takes it ----------
 const spark=items.find(i=>i.k=='spark'),HOLDT=45,best={n:0};let spT=0,spB=0,spBy='',spAt=-9,spTell=0;
 function sparkStep(dt,e){const i=spark;if(i.by!==spBy){const mineWas=spBy&&spBy==myId();spBy=i.by;spAt=time;spB=0;spT=0;const f=pals.find(f=>f.peer==i.by);if(f)say(`${f.name} has the Spark${mineWas?' now. Touch them to take it back':''}.`,4);if(mineWas&&f)snd.no()}
  if(i.h){spB+=dt;spT+=dt;best.n=Math.max(best.n,spB);if(spT>5){spT-=5;self.gold+=2;save();labels();hud()}if(spB>HOLDT-8&&spTell!=i.n){spTell=i.n;say('The Spark is burning out. Run somewhere safe!',4);snd.play('zap')}

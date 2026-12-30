@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Driftlight</title><meta name="description" content="Swing, climb and keep the Spark away from your doubles. Play in your browser or in VR, alone or with friends.">
+<title>Driftlight</title><meta name="description" content="Swing, climb and keep the Spark away from the monsters. Play in your browser or in VR, alone or with friends.">
 <script>
 // An installed app may open VR by itself, so ask at once: the permission from tapping the icon can run out while the game loads.
 if(navigator.xr&&(matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||window.getDigitalGoodsService!==undefined&&!matchMedia('(display-mode:browser)').matches))window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
@@ -45,7 +45,7 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <canvas id="map" width="750" height="600" hidden aria-label="Facility map"></canvas>
 <div id="fade"></div>
 <div id="timer" hidden></div>
-<div id="start" hidden><div><h1>Driftlight</h1><p>Hold the Spark to keep your doubles away. Friends can steal it by touching you. They join by opening this same page.</p><div class="row"><button class="go" id="here">Play here</button><button class="go" id="hop">Play in VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Has loud jumpscares.</p></div></div>
+<div id="start" hidden><div><h1>Driftlight</h1><p>Hold the Spark to keep the monsters away. Friends can steal it by touching you. They join by opening this same page.</p><div class="row"><button class="go" id="here">Play here</button><button class="go" id="hop">Play in VR</button><button id="inst" hidden>Install app</button></div><p id="snote" class="dim" aria-live="polite">Has loud jumpscares.</p></div></div>
 <div id="crash" hidden><div><h1 id="crashT">Game crashed</h1><p id="crashP">You were hit by the kick hammer. Your name, color, coins, level and cosmetics are all saved.</p><button class="go" id="rejoin">Rejoin</button></div></div>
 <div id="menu" hidden><div>
 <h1 id="ttl">Paused</h1>
@@ -56,10 +56,10 @@ summary{cursor:pointer;min-height:36px}small,.dim{color:var(--dim);font-size:14p
 <p><label>Brightness <input id="bri" type="range" min=".5" max="3" step=".1" value="1" style="vertical-align:middle"></label></p>
 <details open><summary>How to play</summary>
 <p><b>Keyboard:</b> WASD move, mouse looks, Shift runs, Space jumps, C crouches, F light. E picks up or puts down, click uses, M opens the map.</p>
-<p><b>VR:</b> swing your arms to move. Grip grabs things, the trigger drinks a soda, Y shows the map, A or B turns the light on and off.</p>
+<p><b>VR:</b> swing your arms to move. Grip grabs things, Y shows the map, A or B turns the light on and off.</p>
 <p><b>Goal:</b> grab the <b>Spark</b>, the bright light with a beam going up. Monsters stay away from whoever holds it, and you earn shells. It burns out after 45 seconds and comes back somewhere else. Friends steal it by touching you.</p>
 <p><b>Shells:</b> bring golden shells to the SHELL BUYER in the harbor house and spend them in the shop.</p>
-<p><b>The doubles:</b> they have the same body as you. <b>Copycat</b> wears your color and your hats. <b>Big Tide</b> is slow but always finds you. <b>Pocket</b> is tiny and hates your light. <b>Stone</b> only moves when nobody looks. <b>Hark</b> is blind but hears you, so crouch. High places and the harbor house are safe.</p></details>
+<p><b>The monsters:</b> <b>Copycat</b> is a rag doll that wears your color and your hats. <b>Big Tide</b> is slow but always finds you. <b>Pocket</b> is tiny and hates your light. <b>Stone</b> only moves when nobody looks. <b>Hark</b> is blind but hears you, so crouch. High places and the harbor house are safe.</p></details>
 <p class="dim">Player model: <a href="https://sketchfab.com/3d-models/chaotic-chimps-player-model-1b044630a228441b9f340321b18dc514" style="color:inherit">Chaotic Chimps Player Model</a> by FlexoFrogVR, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, changed to fit this game.</p>
 <small id="note">Loud jumpscares. Headphones recommended.</small>
 </div></div>
