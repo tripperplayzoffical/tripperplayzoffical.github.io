@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import * as W from './world.js?v=5552dc11';
-import { snd, music, setMute, wake } from './sound.js?v=5552dc11';
+import * as W from './world.js?v=54de52e6';
+import { snd, music, setMute, wake } from './sound.js?v=54de52e6';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = i => document.getElementById(i), { MODEL } = window, S = 1.9, RAD = .55, UP = V(0, 1, 0);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], damp = (r, dt) => 1 - Math.exp(-r * dt);
 const angD = (a, b) => { let d = (a - b) % 6.28319; return d > Math.PI ? d - 6.28319 : d < -Math.PI ? d + 6.28319 : d; };
@@ -427,7 +427,7 @@ const chS = SH.ch.map(([x, y, z]) => plane(2.6, 1.25, 23.7, y + 3, z, -PI / 2, 3
 const RINGC = new THREE.RingGeometry(.7, .78, 4, 1); RINGC.rotateZ(PI / 4); const hov = new THREE.Mesh(RINGC, new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false, toneMapped: false })), eqp = new THREE.Mesh(RINGC, new THREE.MeshBasicMaterial({ color: '#4dffd2', fog: false, toneMapped: false })); eqp.scale.setScalar(1.36); hubG.add(hov, eqp);
 const ICONS = [...window.FACES.map(F => [F[0], F[1]]), ...CAT.face.f.map((n, i) => [i, n])].map(([id, n], i) => { const [x, y, z, r] = SH.icons[i], p = plane(1.36, 1.36, x, y, z, r, 256, 256); return { id, n, p, ry: r, sc: 1.36 }; });
 const FL = window.FLAGS.map(([n, src], i) => { // cloth flags along the lobby walls
-  const left = i < 4, z = left ? [268.1, 264.6, 255.2, 250.6][i] : [264.6, 255.2, 250.6][i - 4], s = left ? -1 : 1, t = new THREE.Texture(), im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const left = i < 3, z = [264.6, 255.2, 250.6][i % 3], s = left ? -1 : 1, t = new THREE.Texture(), im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const g = new THREE.PlaneGeometry(3.2, 2.4, 16, 6), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .32, roughness: .95, side: 2, toneMapped: false })), G2 = new THREE.Group(); G2.add(m); const rod = new THREE.Mesh(prims([[new THREE.BoxGeometry(1, 1, 1), 0, 1.24, 0, 3.5, .07, .07, '#c79a22'], [new THREE.SphereGeometry(.08, 8, 6), -1.78, 1.24, 0, 1, 1, 1, '#ffd35a'], [new THREE.SphereGeometry(.08, 8, 6), 1.78, 1.24, 0, 1, 1, 1, '#ffd35a']]), gmat); G2.add(rod); G2.position.set(s * 9.82, yy + 2.75, z); G2.rotation.y = -s * PI / 2; hubG.add(G2); return { g, i, n }; });
 function waveFlags() { for (const { g, i } of FL) { const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), d = (1.2 - p.getY(k)) / 2.4; p.setZ(k, d * (.03 + .06 * Math.sin(x * 2.3 + T * 1.7 + i) + .03 * Math.sin(x * 4.1 - T * 2.3))); } p.needsUpdate = true; g.computeVertexNormals(); } }
 const uni = new THREE.IcosahedronGeometry(.2, 1), chB = SH.ch.map(([x, y, z], i) => { const m = new THREE.Mesh(uni, new THREE.MeshLambertMaterial({ color: W.BIOMES[i].c, emissive: W.BIOMES[i].c, emissiveIntensity: .35, flatShading: true })); m.position.set(x, y + 1.25, z); hubG.add(m); return m; });
