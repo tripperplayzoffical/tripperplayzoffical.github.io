@@ -5,7 +5,8 @@
 <script>
 // An installed app may open VR by itself, so ask at once: the permission from tapping the icon can run out while the game loads.
 window.isApp=matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches||window.getDigitalGoodsService!==undefined&&!matchMedia('(display-mode:browser)').matches;
-if(navigator.xr&&isApp)window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
+try{const n=+localStorage.getItem('lfBoot')||0;if(n>=2)window.safeStart=localStorage.getItem('lfStage')||'loading';localStorage.setItem('lfBoot',n+1);localStorage.setItem('lfStage','loading')}catch(e){}
+if(navigator.xr&&isApp&&!window.safeStart)window.earlyVR=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(s=>{s.addEventListener('end',()=>{window.earlyVR=null});return s},()=>null);
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
 </script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1b1e48">
@@ -89,5 +90,5 @@ body[data-gm=hub] #talk{left:10px}#boss{left:50%;top:76px;transform:translateX(-
 <div id="fade"></div><div id="scare" hidden><img alt=""></div>
 <div class="ui" id="pc" hidden><div><h2>Computer</h2><div class="pt"><button id="pt0">Player</button><button id="pt1">Game</button></div><div id="pcA"><label>Name<input id="pcn" maxlength="12" autocomplete="off" spellcheck="false"></label><div id="pcs"></div><label>Red <b id="pvR"></b><input id="pcR" type="range" min="0" max="9"></label><label>Green <b id="pvG"></b><input id="pcG" type="range" min="0" max="9"></label><label>Blue <b id="pvB"></b><input id="pcB" type="range" min="0" max="9"></label></div><div id="pcG2" hidden><button class="sw" id="pbot"><span>Bots<em>Off means rounds are just you</em></span><b></b></button><button class="sw" id="paut"><span>Auto start<em>Rounds start when the timer runs out</em></span><b></b></button></div><button class="go" id="pcd">Save</button><small>Capuchin model based on <a href="https://sketchfab.com/3d-models/capuchin-remake-player-blender-a13bb1eee00b4e6aae6de9825ad14678">Capuchin-remake-player-blender</a> by jeanettedawson803, <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, re-rigged and recoloured.</small></div></div>
 <div class="ui" id="end" hidden><div><h2 id="et"></h2><p id="ep"></p><div class="row"><button class="alt" id="el">Ship</button><button class="go" id="ea">Drop again</button></div></div></div>
-<script src="model.js"></script><script src="faces.js"></script><script src="teams.js"></script><script src="flags.js"></script><script type="module" src="game.js"></script>
+<script src="model.js?v=5d42168c"></script><script src="faces.js?v=5d42168c"></script><script src="teams.js?v=5d42168c"></script><script src="flags.js?v=5d42168c"></script><script type="module" src="game.js?v=5d42168c"></script>
 </body></html>
