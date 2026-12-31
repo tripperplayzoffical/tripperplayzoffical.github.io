@@ -126,7 +126,7 @@ function pad(x, z, y = height(x, z), pow = 24) { pads.push({ x, y, z, pow }); cy
 
 
 // ---- the Lantern: the ship you wake up in -----------------------------------
-const SY = 80; export const SHIP = { y: SY, spawn: [0, SY + 1, 268], stage: [0, 1, 2, 3, 4, 5].map(i => [5.5 - i * 2.2, SY + .35, 284.5]), models: [0, 1, 2, 3, 4, 5].map(i => [-19.6, SY + .33, 283.8 - i * 2.3]), armour: [0, 1, 2, 3, 4].map(i => [-9 - i * 2, SY + .5, 284.6]), till: [-9.6, SY + 1.2, 272.2], staff: [0, 1, 2, 3, 4].map(i => [20.83, SY + 2, 273.2 + i * 2.35]), rpg: [12, SY + 1.5, 284], pc: [4.7, SY, 271], mirror: [-17, SY + .5, 260], helm: [3.4, SY + 1, 252.6], ch: [], icons: [] };
+const SY = 80; export const SHIP = { y: SY, spawn: [0, SY + 1, 268], stage: [0, 1, 2, 3, 4, 5, 6].map(i => [5.94 - i * 1.98, SY + .35, 284.5]), models: [0, 1, 2, 3, 4, 5, 6].map(i => [-19.6, SY + .33, 283.82 - i * 1.97]), armour: [0, 1, 2, 3, 4].map(i => [-9 - i * 2, SY + .5, 284.6]), till: [-9.6, SY + 1.2, 272.2], staff: [0, 1, 2, 3, 4].map(i => [20.83, SY + 2, 273.2 + i * 2.35]), rpg: [12, SY + 1.5, 284], pc: [4.7, SY, 271], mirror: [-17, SY + .5, 260], helm: [3.4, SY + 1, 252.6], ch: [], icons: [] };
 for (let i = 0; i < 5; i++) SHIP.ch.push([20.6, SY, 254.2 + i * 2.9]);
 for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) SHIP.icons.push([-23.62, SY + 3.35 - r * 1.62, 253.7 + i * 1.575, Math.PI / 2]);
 for (let i = 0; i < 6; i++) SHIP.icons.push([-21.6 + i * 1.9, SY + 2.6, 252.38, 0]); for (let i = 0; i < 6; i++) SHIP.icons.push([-21.6 + i * 1.9, SY + 2.6, 267.62, Math.PI]);
@@ -146,8 +146,8 @@ function shipBuild(scene) {
   // helm
   B(0, .5, 251, 2.5, .5, .7, tr); put(BOX, 0, y + 1.16, 251.1, 4.6, .1, 1.2, .35, 0, 0, '#23264f'); for (let i = 0; i < 6; i++) put(BOX, -1.9 + i * .76, y + 1.24, 251.12, .55, .08, .6, .35, 0, 0, [mint, '#ff7352', '#7dfcff', '#ffcf4a', '#ff8fb8', mint][i], .8); cyl(0, y, 253.4, .5, .7, .62, tr, 8);
   // drop bay, locker booth, mirror stand, story pods, crates
-  B(0, .16, 284.4, 7, .16, 1.4, '#30345c'); G(0, .34, 283.05, 7, .03, .05, '#ff7352'); for (let i = 0; i < 6; i++) cyl(-5.5 + i * 2.2, y + .32, 284.5, .8, .06, .8, '#ffffff', 14, { ghost: 1, glow: .35 }); // team stage
-  for (let i = 0; i < 6; i++) { cyl(-19.6, y, 272.3 + i * 2.3, .85, .3, .8, '#30345c', 12); cyl(-19.6, y + .3, 272.3 + i * 2.3, .62, .04, .62, '#ffcf4a', 12, { ghost: 1, glow: .7 }); } // shop mannequins
+  B(0, .16, 284.4, 7, .16, 1.4, '#30345c'); G(0, .34, 283.05, 7, .03, .05, '#ff7352'); for (let i = 0; i < 7; i++) cyl(-5.94 + i * 1.98, y + .32, 284.5, .75, .06, .8, '#ffffff', 14, { ghost: 1, glow: .35 }); // team stage
+  for (let i = 0; i < 7; i++) { cyl(-19.6, y, 272 + i * 1.97, .8, .3, .75, '#30345c', 12); cyl(-19.6, y + .3, 272 + i * 1.97, .62, .04, .62, '#ffcf4a', 12, { ghost: 1, glow: .7 }); } // shop mannequins
   for (let i = 0; i < 5; i++) { cyl(-17 + i * 2, y, 284.6, .6, .5, .5, tr, 10); } B(-9.6, .55, 272.2, 1.2, .55, .5, tr); B(-9.6, 1.12, 272.2, 1.3, .05, .6, hull);
   for (let i = 0; i < 5; i++) B(20.95, 2, 273.2 + i * 2.35, .1, .75, .85, tr); cyl(12, y, 284, .8, .9, .7, '#5a2020', 10); cyl(12, y + .9, 284, .55, .04, .55, '#ff5a5a', 10, { ghost: 1, glow: .9 });
   B(4.7, .5, 271.1, 1.7, .5, .55, tr); B(4.7, 2.1, 271.8, 1.35, .85, .12, '#23264f'); put(BOX, 4.7, y + 1.06, 270.75, 2.5, .08, .95, -.3, 0, 0, '#23264f'); // computer desk
